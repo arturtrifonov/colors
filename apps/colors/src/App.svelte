@@ -83,10 +83,10 @@
       </TabsHorizontal></div>
       <div class="editing-toolbar">
         <div class="history-controls" role="group" aria-label="Edit history">
-          <span title="Undo · Ctrl/Cmd+Z"><ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Undo"
-            state={editor.history.past.length ? 'default' : 'disabled'} onclick={editor.undo}>{#snippet icon()}<Icon name="undo" />{/snippet}</ButtonIcon></span>
-          <span title="Redo · Ctrl/Cmd+Shift+Z or Ctrl+Y"><ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Redo"
-            state={editor.history.future.length ? 'default' : 'disabled'} onclick={editor.redo}>{#snippet icon()}<Icon name="redo" />{/snippet}</ButtonIcon></span>
+          <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Undo"
+            state={editor.history.past.length ? 'default' : 'disabled'} onclick={editor.undo}>{#snippet icon()}<Icon name="undo" />{/snippet}</ButtonIcon>
+          <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Redo"
+            state={editor.history.future.length ? 'default' : 'disabled'} onclick={editor.redo}>{#snippet icon()}<Icon name="redo" />{/snippet}</ButtonIcon>
         </div>
         <span title={`Preview lightness in ${editor.space.toUpperCase()} without chroma. Hold B for a temporary preview.`}>
           <ToggleLabel size="small" labelText="Grayscale"

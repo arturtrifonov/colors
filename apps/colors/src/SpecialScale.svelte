@@ -68,8 +68,8 @@
             </td>
             <td class="action-cell">
               {#if edited}
-                <span title="Revert this role in both themes"><ButtonIcon variant="ghost" tone="base" size="extra small" accessibleName={`Revert ${name(template)}`}
-                  onclick={() => editor.revertScale(template)}>{#snippet icon()}<Icon name="undo" />{/snippet}</ButtonIcon></span>
+                <ButtonIcon variant="ghost" tone="base" size="extra small" accessibleName={`Revert ${name(template)} in both themes`}
+                  onclick={() => editor.revertScale(template)}>{#snippet icon()}<Icon name="undo" />{/snippet}</ButtonIcon>
               {/if}
             </td>
           </tr>
