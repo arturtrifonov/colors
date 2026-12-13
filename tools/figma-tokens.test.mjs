@@ -48,8 +48,8 @@ test('Figma transfer includes the whole draft and new generated roles, without c
 test('first import creates explicit collections, both modes and real aliases with opacity; a repeat creates nothing', async () => {
   const h = harness(); const p = h.api.buildPlan(bundle, newMapping(), h.state());
   assert.deepEqual(clone(p.errors), []); assert.equal(h.state().variables.length, 0);
-  assert.equal(h.api.preview(p).createVariables, 288 * 2 + 319);
-  assert.equal(h.api.preview(p).rows.length, 288 * 2 + 319 * 2, 'the review includes both modes, not just distinct variables');
+  assert.equal(h.api.preview(p).createVariables, 288 * 2 + 320);
+  assert.equal(h.api.preview(p).rows.length, 288 * 2 + 320 * 2, 'the review includes both modes, not just distinct variables');
   await h.api.applyPlan(p);
   assert.deepEqual(h.state().collections.map(c => c.name), ['palette.light', 'palette.dark', 'color']);
   const mapping = existingMapping(h.state());
@@ -60,7 +60,7 @@ test('first import creates explicit collections, both modes and real aliases wit
   assert.equal(shadow.valuesByMode[mapping.roles.light].color.id, lightTarget.id);
   assert.equal(shadow.valuesByMode[mapping.roles.light].opacity, 4);
   const repeat = h.api.preview(h.api.buildPlan(bundle, mapping, h.state()));
-  assert.equal(repeat.createVariables, 0); assert.equal(repeat.updateValues, 0); assert.equal(repeat.unchanged, 288 * 2 + 319 * 2);
+  assert.equal(repeat.createVariables, 0); assert.equal(repeat.updateValues, 0); assert.equal(repeat.unchanged, 288 * 2 + 320 * 2);
 });
 
 test('updates preserve variable identities, unrelated variables and existing component references', async () => {
@@ -162,7 +162,7 @@ test('load, preview, apply and export complete through the real correlated UI me
   assert(host.messages.some(message => message.type === 'loaded' && message.requestId === 1));
   await handle({ type: 'preview', requestId: 2, mapping: newMapping() });
   const preview = host.messages.find(message => message.type === 'preview');
-  assert.equal(preview.createVariables, 895); assert.equal(preview.requestId, 2);
+  assert.equal(preview.createVariables, 896); assert.equal(preview.requestId, 2);
   await handle({ type: 'apply', requestId: 3, reviewId: preview.reviewId });
   assert(host.messages.some(message => message.type === 'applied' && message.requestId === 3));
   const applied = host.messages.find(message => message.type === 'applied');

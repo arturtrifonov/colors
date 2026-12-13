@@ -7,6 +7,7 @@ function colorValue(hex, alpha = 1) {
 function scopes(path) {
   if (path.startsWith('text/')) return ['TEXT_FILL']
   if (path.startsWith('border/')) return ['STROKE_COLOR']
+  if (path === 'shadow/backdrop') return ['FRAME_FILL', 'SHAPE_FILL']
   if (path.startsWith('shadow/')) return ['EFFECT_COLOR']
   return ['FRAME_FILL', 'SHAPE_FILL']
 }
