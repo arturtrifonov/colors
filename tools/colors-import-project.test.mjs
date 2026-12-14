@@ -114,3 +114,15 @@ test('theme names drop the words every mode shares', () => {
   assert.deepEqual(themesOf(['Mode 1']).map(t => t.name), ['Mode 1'])
   assert.deepEqual(themesOf(['A', 'a']).map(t => t.id), ['a', 'a-2'])
 })
+
+test('one document holding primitives and the roles that use them gives both a palette and roles', () => {
+  const steps = { 100: '#dbeafe', 500: '#3b82f6', 900: '#1e3a8a' }
+  const document = { $type: 'color', blue: Object.fromEntries(Object.entries(steps).map(([step, hex]) => [step, { $value: hex }])),
+    white: { $value: '#ffffff' }, text: { $value: '{blue.900}' }, accent: { $value: '{blue.500}' }, surface: { $value: '{white}' } }
+  const { project, errors } = importProject([{ name: 'tokens.json', document }])
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.deepEqual(project.palette.groups.map(group => [group.id, group.kind]), [['blue', 'ramp'], ['loose', 'loose']])
+  assert.deepEqual(Object.keys(project.roles).sort(), ['accent', 'surface', 'text'])
+  assert.deepEqual(project.roles.surface.bindings, { default: { palette: 'white' } })
+})

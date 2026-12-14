@@ -65,7 +65,8 @@ were stated there before they were built.
 2. **One import, two outcomes.** `src/import/build.mjs` turns read token files
    into a `colors-project` document. Errors stop it and nothing is made: a
    reference that does not resolve, a collection the roles need and the import
-   lacks (said once, with the roles counted), a colour outside sRGB. Questions do
+   lacks (said once, with the roles counted), a colour outside sRGB, files with
+   no palette colour at all, which the editor could not open. Questions do
    not: the project is made and the questions are listed — an unnamed collection
    (Figma names export files after modes) and roles whose preview kind neither
    scopes nor names tell. The review of step 4 is where they are answered.
@@ -78,6 +79,10 @@ were stated there before they were built.
    or modes of one), and shared, keyed `*`, when they all reach one. A prefix
    every colour of a collection shares is a namespace, not a group, and is not
    kept in paths: `colors/blue/500` is `blue/500`, so a ramp's id is its hue.
+   A collection that holds both literals and references — one DTCG file with
+   primitives and the roles that use them — gives the palette its literals that
+   are in a ramp or referred to; its other literals stay roles with their own
+   value.
 5. **Roles keep one step of each reference.** A role binds to a palette colour,
    to another role, or to its own value, as the export does; a binding the same
    in every theme is stored once, under `*`. A role whose reference lands in

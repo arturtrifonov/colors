@@ -60,7 +60,8 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
   /** @typedef {(typeof collections)[number]} Collection */
 
   const roleCollections = collections.filter(c => c.kind === 'roles' || c.kind === 'mixed')
-  const paletteCollections = collections.filter(c => c.kind === 'palette')
+  // A mixed collection holds both: its literals are palette colours, its references roles.
+  const paletteCollections = collections.filter(c => c.kind === 'palette' || c.kind === 'mixed')
   if (!roleCollections.length && !paletteCollections.length) {
     errors.push('The files hold no colours.')
     return done(null)
@@ -118,17 +119,28 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
   const groups = []
   /** Project paths by collection id and token path. @type {Map<string, Map<string,string>>} */
   const paletteMap = new Map()
-  /** Palette tokens that are references are roles. @type {[Collection, string][]} */
-  const aliasesInPalettes = []
+  /** Tokens of palette collections that are roles: references, and in a mixed
+   * collection the literals that are neither in a ramp nor referred to.
+   * @type {[Collection, string][]} */
+  const rolesInPalettes = []
+  /** What each collection's tokens are referred to by. @type {Map<string, Set<string>>} */
+  const referenced = new Map()
+  for (const file of files) for (const [, token] of colorTokens(file)) {
+    const found = token.alias ? target(token, file, token.hex) : null
+    if (found) referenced.set(found.collection.id, new Set([...(referenced.get(found.collection.id) ?? []), found.path]))
+  }
   for (const members of [unit, ...paletteCollections.filter(c => !unit.includes(c)).map(c => [c])]) {
     if (!members.length) continue
     const first = members[0]
     const analysis = summary.palettes.find(p => p.id === first.id)
     if (!analysis) continue
-    const literal = colorTokens(first.files[0]).filter(([, token]) => !token.alias).map(([path]) => path)
-    for (const [path, token] of colorTokens(first.files[0])) if (token.alias) aliasesInPalettes.push([first, path])
+    const ramped = new Set(analysis.ramps.flatMap(ramp => ramp.steps.map(step => `${ramp.group}/${step}`)))
+    const own = (/** @type {string} */ path) => first.kind === 'palette' || ramped.has(path) || (referenced.get(first.id)?.has(path) ?? false)
+    const literals = colorTokens(first.files[0]).filter(([, token]) => !token.alias).map(([path]) => path)
+    const literal = literals.filter(own)
+    for (const [path, token] of colorTokens(first.files[0])) if (token.alias || !own(path)) rolesInPalettes.push([first, path])
     for (const c of members) for (const file of c.files) for (const [path, token] of colorTokens(file)) {
-      if (!token.alias && !literal.includes(path)) errors.push(`${path} is only in ${keyOf(file)}; a palette colour needs a value in every theme.`)
+      if (!token.alias && !literals.includes(path)) errors.push(`${path} is only in ${keyOf(file)}; a palette colour needs a value in every theme.`)
     }
     const namespace = analysis.namespace
     let strip = (/** @type {string} */ path) => namespace && path.startsWith(namespace + '/') ? path.slice(namespace.length + 1) : path
@@ -147,7 +159,7 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
     }
     /** @type {Map<string, string[]>} */
     const loose = new Map()
-    for (const path of analysis.loose) {
+    for (const path of analysis.loose.filter(own)) {
       const parent = parentOf(strip(path))
       loose.set(parent, [...(loose.get(parent) ?? []), strip(path)])
     }
@@ -174,6 +186,8 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
       colors[mapped] = { values, ...(alphas[0] !== undefined && alphas[0] < 1 ? { alpha: alphas[0] } : {}), ...(description ? { description } : {}) }
     }
   }
+  // The editor edits a palette: a project without one could be kept but not opened.
+  if (!Object.keys(colors).length) errors.push('The files hold no palette colours: every colour refers to another.')
   if (errors.length) return done(null)
 
   // Roles: one step of each reference, so a role that follows another role
@@ -181,7 +195,7 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
   /** @type {Project['roles']} */
   const roles = {}
   /** @type {[Collection, string][]} */
-  const sources = [...roleCollections.flatMap(c => colorTokens(c.files[0]).map(([path]) => /** @type {[Collection, string]} */ ([c, path]))), ...aliasesInPalettes]
+  const sources = [...roleCollections.filter(c => c.kind === 'roles').flatMap(c => colorTokens(c.files[0]).map(([path]) => /** @type {[Collection, string]} */ ([c, path]))), ...rolesInPalettes]
   for (const [c, path] of sources) {
     if (roles[path]) { errors.push(`The role ${path} is in two collections.`); continue }
     /** @type {Record<string, Binding>} */
@@ -189,7 +203,7 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
     /** @type {Record<string, number>} */
     const opacity = {}
     for (const theme of themes) {
-      const file = c.kind === 'palette' ? valueFile(c, theme) : fileFor(c, theme)
+      const file = paletteCollections.includes(c) ? valueFile(c, theme) : fileFor(c, theme)
       const token = file?.tokens.get(path)
       if (!file || !token) { errors.push(`${path} is missing in ${theme.name}.`); continue }
       const own = () => {
@@ -204,11 +218,12 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
         const found = target(token, file, token.hex)
         if (!found) continue // reported by the analysis
         const to = found.collection
-        const expected = to.kind === 'palette' ? valueFile(to, theme) : fileFor(to, theme)
+        const inPalette = paletteMap.get(to.id)?.has(found.path) ?? false
+        const expected = inPalette ? valueFile(to, theme) : fileFor(to, theme)
         if (found.file && expected && found.file !== expected) {
           warnings.push(`${path} (${theme.name}) reads ${found.path} from ${keyOf(found.file)}, not from its own theme; it keeps that colour as its own value.`)
           binding = own()
-        } else if (to.kind === 'palette' && paletteMap.get(to.id)?.has(found.path)) binding = { palette: /** @type {string} */ (paletteMap.get(to.id)?.get(found.path)) }
+        } else if (inPalette) binding = { palette: /** @type {string} */ (paletteMap.get(to.id)?.get(found.path)) }
         else binding = { role: found.path }
       }
       if (!binding) continue

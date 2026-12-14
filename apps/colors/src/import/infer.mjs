@@ -199,7 +199,8 @@ export function analyse(files) {
     return { collection, file, path: alias.path, token: (file ?? collection.files[0]).tokens.get(alias.path) ?? null }
   }
 
-  const palettes = collections.filter(c => c.kind === 'palette').map(collection => ({ id: collection.id, modes: collection.modes, ...analysePalette(collection.files[0]) }))
+  // A mixed collection's literals are a palette too: primitives and aliases may share one file.
+  const palettes = collections.filter(c => c.kind === 'palette' || c.kind === 'mixed').map(collection => ({ id: collection.id, modes: collection.modes, ...analysePalette(collection.files[0]) }))
   for (const palette of palettes) {
     for (const ramp of palette.ramps.filter(ramp => ramp.inversions)) issues.push({ level: 'warning', message: `${palette.id}: ${ramp.group} is not monotonic in lightness (${ramp.inversions} inversion(s)).` })
     for (const deviation of palette.deviations) issues.push({ level: 'info', message: `${palette.id}: ${deviation.group} differs from the common steps (missing ${deviation.missing.join(', ') || 'none'}; extra ${deviation.extra.join(', ') || 'none'}).` })
