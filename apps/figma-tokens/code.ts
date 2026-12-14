@@ -14,7 +14,7 @@ type Mapping = { light: Target; dark: Target; roles: { collection: string; light
 type State = { collections: VariableCollection[]; variables: Variable[] }
 type CollectionPlan = { key: string; name: string; existing?: VariableCollection; modes: Map<string, string> }
 type Operation = { key: string; path: string; theme: string; collection: string; mode: string; variable?: Variable; value?: RGBA; binding?: string; alpha?: number; before: VariableValue | undefined; action: 'create' | 'update' | 'unchanged'
-  afterText?: string; afterColor?: string; scopes?: VariableScope[]; description?: string; mark?: boolean }
+  afterText?: string; afterColor?: string; scopes?: VariableScope[]; description?: string; mark?: boolean; unmarked?: boolean }
 type Plan = { bundle?: Bundle; mapping: Mapping; state: string; collections: CollectionPlan[]; operations: Operation[]; errors: string[]; variableNames: Map<string, string> }
 type TransferVariable = { name: string; scopes: string[]; description?: string; hex?: string; alpha?: number; alias?: { collection: string; name: string }; opacity?: number; preview: string; previewAlpha: number }
 type Transfer = { format: string; version: number; project: { name: string; id?: string }; collections: { name: string; modes: { name: string; variables: TransferVariable[] }[] }[] }
@@ -273,6 +273,9 @@ function buildTransferPlan(transfer: Transfer, options: Options, state: State): 
           same = Boolean(color && color.hex === item.hex!.toLowerCase() && round(color.alpha) === round(item.alpha!))
         }
         operation.action = variable ? same ? 'unchanged' : 'update' : 'create'
+        // A value that already matches but carries no mark of Colors is taken
+        // over on Apply: nothing changes but the mark.
+        if (variable && before !== undefined && same) operation.unmarked = marks(variable)[modeKey] !== signature(before)
         if (variable && before !== undefined && !same) {
           const mark = marks(variable)[modeKey]
           if (mark !== signature(before)) {
@@ -299,6 +302,7 @@ function preview(plan: Plan) {
   return {
     createVariables: added, updateValues: plan.operations.filter(op => op.action === 'update').length,
     unchanged: plan.operations.filter(op => op.action === 'unchanged').length,
+    takeOver: plan.operations.filter(op => op.unmarked).length,
     affectedRoles: plan.operations.filter(followsPalette).length,
     createCollections: plan.collections.filter(c => !c.existing).map(c => c.name),
     targets: plan.collections.map(c => ({ name: c.name, modes: [...c.modes].map(([key, name]) => ({ name, create: key.startsWith(NEW) })) })),

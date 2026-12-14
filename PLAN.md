@@ -274,6 +274,8 @@ the rules and the export first, then the plugin.
   project, an unchanged one too, is marked with what it is; a value that
   differs is a conflict only when it was changed in Figma since or never
   written by Colors, and overwrite or rebinding takes it over after review.
+  Values that already match but carry no mark are offered to take over: Apply
+  marks them and changes nothing.
 - **The owner deploys** the new `code.ts` and `ui.html` through the account
   library, and the server, which serves the new address, through the host;
   Apply and Undo in the Figma panel remain the owner's acceptance.

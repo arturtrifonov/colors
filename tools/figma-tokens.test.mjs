@@ -259,3 +259,20 @@ test('a transfer that cannot be applied is refused before any plan', () => {
   assert.throws(() => h.api.validateTransfer(uneven), /same variables/);
   assert.throws(() => h.api.validateTransfer({ format: 'stylos-figma-colors' }), /not a Colors project transfer/);
 });
+
+test('a file that already matches a project is taken over: Apply only marks it, and a later Colors edit is no conflict', async () => {
+  const transfer = createFigmaTransfer(project);
+  const h = harness();
+  await h.api.applyPlan(h.api.buildTransferPlan(transfer, options(), h.state()));
+  for (const variable of h.state().variables) variable.setPluginData('colors.written', ''); // as after Figma's native import
+  const plan = h.api.buildTransferPlan(transfer, options(), h.state());
+  const shown = h.api.preview(plan);
+  assert.deepEqual([shown.createVariables, shown.updateValues, shown.errors.length], [0, 0, 0]);
+  assert.equal(shown.takeOver, shown.unchanged, 'every matching value is offered to take over');
+  const writes = h.getWrites();
+  await h.api.applyPlan(plan);
+  assert.equal(h.getWrites(), writes, 'taking over writes no value');
+  assert.equal(h.api.preview(h.api.buildTransferPlan(transfer, options(), h.state())).takeOver, 0);
+  const edited = setColor(project, 'zinc/100', 'light', '#ababab');
+  assert.deepEqual(clone(h.api.buildTransferPlan(createFigmaTransfer(edited), options(), h.state()).errors), []);
+});

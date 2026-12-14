@@ -29,7 +29,9 @@ Every value it writes for a project is marked as Colors wrote it (plugin data
 `colors.written`), unchanged ones too. A value that differs from the project is
 then a conflict only if it was changed in Figma since, or was never written by
 Colors: **Replace values edited independently in Figma** and **Replace existing
-role bindings with the loaded ones** take those over after review. New
+role bindings with the loaded ones** take those over after review. Values that
+already match but carry no mark — after Figma's native import, say — are offered
+to **Take over**: Apply then marks them and writes no value. New
 variables get the scopes and descriptions the project gives them. Export
 palette back to Colors stays with the Stylos transfer. An unpublished project's
 transfer comes from Export for Figma → **Download plugin transfer** in Colors,

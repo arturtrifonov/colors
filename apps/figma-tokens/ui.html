@@ -172,7 +172,7 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     element('apply').hidden = reviewId === null || !canApply
     element('apply').disabled = busy || !connected || !canApply
     element('review').classList.toggle('primary', reviewId === null)
-    element('apply').textContent = lastPreview?.createVariables && !lastPreview?.updateValues ? 'Add to Figma' : 'Apply changes'
+    element('apply').textContent = lastPreview?.createVariables && !lastPreview?.updateValues ? 'Add to Figma' : lastPreview && !lastPreview.createVariables && !lastPreview.updateValues && lastPreview.takeOver ? 'Take over' : 'Apply changes'
     for (const id of ['file','source','light-collection','dark-collection','roles-collection','light-mode','dark-mode','roles-light','roles-dark','include-roles','allow-overwrite','allow-rebind']) element(id).disabled = busy
   }
   function invalidate(clearSource = false) {
@@ -319,7 +319,12 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     rowFilter=changes || message.errors.length ? 'changes' : 'unchanged'
     element('change-title').textContent=applied ? 'What changed' : changes || message.errors.length ? 'Inspect differences' : 'Inspect compared values'
     element('change-count').textContent=changes || message.errors.length ? countText(previewRows.filter(row=>row.action !== 'unchanged').length,'difference') : previewRows.length+' values'; element('change-details').open=Boolean(changes || message.errors.length)
-    if (applied) {
+    const takeOverOnly = !changes && !message.errors.length && message.takeOver > 0
+    if (applied && takeOverOnly) {
+      result('Values taken over', `${countText(message.takeOver,'value')} marked as written by Colors; nothing changed. Later edits in Figma show as conflicts.`, 'success'); element('footer-hint').textContent='Taken over'
+    } else if (takeOverOnly) {
+      result(countText(message.takeOver,'value')+' to take over', 'They already match the project, but Colors did not write them. Taking over marks them, so a later edit in Figma shows as a conflict. No value changes.'); element('footer-hint').textContent='Ready to take over'
+    } else if (applied) {
       result('Changes applied', `${countText(message.createVariables,'variable')} added · ${countText(message.updateValues,'value')} updated. Use Figma Undo to revert this sync.`, 'success'); element('footer-hint').textContent='Applied · Undo in Figma'
     } else if (message.errors.length) {
       result(countText(message.errors.length,'conflict')+(message.errors.length === 1 ? ' needs' : ' need')+' a decision', 'Nothing has been applied. Inspect differences, then resolve conflicts in Collections & options.', 'conflict'); element('configuration').open=true; element('conflict-options').open=true; element('footer-hint').textContent='Resolve conflicts first'
@@ -389,7 +394,7 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
       element('loaded').textContent = project ? countText(message.collections,'collection')+' · '+countText(message.variables,'variable')+' · '+countText(message.modes,'mode') : message.palette+' palette tokens · 2 themes · '+message.roles+' roles'
       element('file-details').open=false; queuedCheck=true; status('Comparing with this file…')
     } else if(message.type === 'preview') {
-      reviewId=message.reviewId; canApply=!message.errors.length && (message.createVariables>0 || message.updateValues>0 || message.createCollections.length>0)
+      reviewId=message.reviewId; canApply=!message.errors.length && (message.createVariables>0 || message.updateValues>0 || message.createCollections.length>0 || message.takeOver>0)
       showComparison(message)
     } else if(message.type === 'applied') {
       reviewId=null; canApply=false; showComparison(message,true)
