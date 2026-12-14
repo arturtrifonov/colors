@@ -20,13 +20,12 @@ export type View = 'Palette' | 'Semantic' | 'Special' | 'Changes'
 export type RoleItem = { path: string; generated: string | null }
 
 function restore(source: Source) {
-  let saved: string | null = null
   try {
-    saved = localStorage.getItem(source.storageKey)
-    const project = saved ? source.restore(JSON.parse(saved)) : source.base
-    return { project, problem: '', recovery: '' }
+    return { project: source.restore(), problem: '', recovery: '' }
   } catch (error) {
-    return { project: source.base, problem: `Saved draft: ${(error as Error).message}`, recovery: saved ?? '' }
+    let recovery = ''
+    try { recovery = source.stored() } catch { /* nothing readable to offer */ }
+    return { project: source.base, problem: `Saved draft: ${(error as Error).message}`, recovery }
   }
 }
 
@@ -289,13 +288,15 @@ export class Editor {
   /** Never replace an unreadable or stale saved draft on startup. */
   persist() {
     if (!this.storageAvailable) return
-    try {
-      if (this.editedCount || this.source.kind === 'project') localStorage.setItem(this.source.storageKey, JSON.stringify(this.source.serialize(this.project)))
-      else localStorage.removeItem(this.source.storageKey)
-    } catch {
+    const lost = () => {
       this.storageAvailable = false
-      this.notice = 'Browser storage is unavailable. Save a draft file to keep your changes.'
+      this.notice = 'Browser storage is unavailable. Download the draft to keep your changes.'
     }
+    try {
+      // Stylos counts what its draft can show; a project keeps any difference from its revision.
+      const kept = this.source.keep(this.project, this.isStylos ? this.editedCount > 0 : this.changes.length > 0)
+      if (kept) kept.catch(lost)
+    } catch { lost() }
   }
   openStep = (path: string) => {
     this.selection = path

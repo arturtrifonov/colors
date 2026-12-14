@@ -142,9 +142,20 @@ values, and `hue-family` rules. `src/stylos-project.mjs` reads the Stylos snapsh
 and `stylos-color-changes` drafts into it and writes them back. The editor holds
 a project as its state; `src/session.mjs` has the edits that compare against the
 opened project. `src/source.mjs` decides where a session's project comes from:
-Stylos, with its draft format, server workspace and Figma export, or any
-`colors-project` file opened with Open JSON, kept in this browser and saved whole.
-The interface follows the project's themes, however many there are.
+Stylos, with its draft format, server workspace and Figma export, or a kept
+project. The interface follows the project's themes, however many there are.
+
+`src/storage.mjs` is where projects are kept, step 2 of the work order. The
+editor reaches them only through a `ProjectStore`: list, open, create, keep a
+draft, save against a revision, history, a revision, remove. The browser's store
+writes to IndexedDB, or to memory for the life of the page where IndexedDB is
+unavailable. A kept project is its last saved revision plus a draft written on
+every edit; Save records the draft as a new revision, refused when the project
+was saved elsewhere since it was opened, and the browser keeps the last 50
+revisions. The project list beside the header holds Stylos and every kept
+project; Open JSON with a `colors-project` file adds one, Duplicate copies what
+is open, Download saves the project as a file, and Delete removes a project and
+its revisions.
 
 ## Import recognition (spike)
 

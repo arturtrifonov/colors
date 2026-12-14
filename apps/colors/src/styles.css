@@ -12,6 +12,11 @@ code { font-family: var(--stylos-font-family-code); font-size: 13px; }
 .wordmark-divider { width: 1px; height: 21px; background: var(--stylos-color-border-default); }
 .header-title { font-size: 18px; font-weight: 450; letter-spacing: -.02em; margin: 0; color: var(--stylos-color-text-secondary); }
 .header-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.project-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 24px; border-bottom: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); }
+/* An open project list goes over the sticky toolbar below it. */
+.project-bar:focus-within { z-index: 6; }
+.project-bar > :first-child { width: 240px; }
+.project-status { margin-right: auto; color: var(--stylos-color-text-secondary); font-size: 12px; }
 .server-workspace { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 24px; border-bottom: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); background: var(--stylos-color-background-secondary); font-size: 13px; }
 .server-workspace > div { display: flex; flex-direction: column; gap: 2px; margin-right: auto; }
 .server-workspace > div span,.server-user { color: var(--stylos-color-text-secondary); font-size: 12px; }

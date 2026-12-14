@@ -5,50 +5,102 @@
   import type { View } from './editor.svelte'
   import type { Snapshot } from './model.mjs'
   import type { Project } from './project.mjs'
-  import { PROJECT_STORAGE, projectSource, savedProjectSource, stylosSource } from './source.mjs'
+  import { OPEN_STORAGE, STYLOS_ID, projectSource, stylosSource } from './source.mjs'
   import type { Source } from './source.mjs'
+  import type { ProjectRecord, ProjectStore, ProjectSummary } from './storage.mjs'
   import ChangesView from './ChangesView.svelte'
   import FigmaExport from './FigmaExport.svelte'
   import PaletteView from './PaletteView.svelte'
+  import ProjectBar from './ProjectBar.svelte'
   import RolesView from './RolesView.svelte'
   import ServerWorkspace from './ServerWorkspace.svelte'
 
-  let { snapshot }: { snapshot: Snapshot } = $props()
-  // The snapshot is fixed for the session: a new Stylos source means a new load.
-  // A project left open in this browser comes back; otherwise Stylos opens.
-  function start(source: Source) {
+  let { snapshot, store, initialProjects, initialRecord, initialNotice = '' }: {
+    snapshot: Snapshot; store: ProjectStore; initialProjects: ProjectSummary[]; initialRecord: ProjectRecord | null; initialNotice?: string
+  } = $props()
+  // The snapshot and the store are fixed for the page. The project open last in
+  // this browser comes back; otherwise Stylos opens.
+  function start(source: Source, from?: Editor) {
     const next = new Editor(source)
-    next.onProject = openProject
+    next.onProject = addProject
+    if (from) {
+      next.view = from.view === 'Special' && !next.scale ? 'Palette' : from.view
+      if (next.themes.some(theme => theme.id === from.theme)) next.theme = from.theme
+    }
+    try { localStorage.setItem(OPEN_STORAGE, source.record?.id ?? STYLOS_ID) } catch { /* the session still opens */ }
     return next
   }
-  /** A project kept in this browser that no longer opens must not lock Stylos out. */
+  const stylos = (from?: Editor) => start(stylosSource(untrack(() => snapshot)), from)
+  /** A kept project that no longer opens must not lock Stylos out. */
   function first() {
-    try {
-      const saved = savedProjectSource()
-      if (saved) return start(saved)
-    } catch (error) {
-      try { localStorage.removeItem(PROJECT_STORAGE) } catch { /* nothing kept */ }
-      const fallback = start(stylosSource(untrack(() => snapshot)))
-      fallback.notice = `The project kept in this browser could not be opened and was closed: ${(error as Error).message}`
-      return fallback
+    const record = untrack(() => initialRecord)
+    let opened: Editor
+    try { opened = record ? start(projectSource(record, untrack(() => store))) : stylos() }
+    catch (error) {
+      opened = stylos()
+      opened.notice = `${record?.name} could not be opened: ${(error as Error).message}`
     }
-    return start(stylosSource(untrack(() => snapshot)))
+    if (untrack(() => initialNotice)) opened.notice = untrack(() => initialNotice)
+    return opened
   }
   let editor = $state.raw(first())
-  function openProject(project: Project) {
-    try {
-      // The session must open before it replaces the one kept in this browser.
-      const next = start(projectSource(project))
-      try { localStorage.setItem(PROJECT_STORAGE, JSON.stringify({ base: project, project })) } catch { /* the session still opens */ }
-      editor = next
-      editor.notice = `${project.name} opened. Its draft is kept in this browser; Save draft downloads it.`
-    } catch (error) { editor.notice = `This project cannot be opened: ${(error as Error).message}` }
+  let projects = $state.raw(untrack(() => initialProjects))
+  let busy = $state(false)
+
+  async function task(work: () => Promise<void>) {
+    if (busy) return
+    busy = true
+    try { await work() }
+    catch (error) { editor.notice = (error as Error).message }
+    finally { busy = false }
   }
-  function backToStylos() {
-    if (editor.editedCount && !window.confirm(`Close ${editor.source.name}? Download its draft first if you need it.`)) return
-    try { localStorage.removeItem(PROJECT_STORAGE) } catch { /* nothing kept */ }
-    editor = start(stylosSource(untrack(() => snapshot)))
+  /** Every write of the open project's draft lands before it is closed or saved. */
+  const settle = async () => { await (editor.source as Source & { settled?: () => Promise<void> }).settled?.() }
+  const refresh = async () => { projects = await store.list() }
+  function openRecord(record: ProjectRecord, from?: Editor) {
+    editor = start(projectSource(record, store), from)
   }
+  function addProject(project: Project, notice = `${project.name} is now kept in ${store.lasting ? 'this browser' : 'this page'}.`) {
+    void task(async () => {
+      const record = await store.create(project)
+      await settle()
+      await refresh()
+      openRecord(record, editor)
+      editor.notice = notice
+    })
+  }
+  const switchTo = (id: string) => task(async () => {
+    await settle()
+    if (id === STYLOS_ID) { editor = stylos(editor); return }
+    openRecord(await store.open(id), editor)
+  })
+  const save = () => task(async () => {
+    const record = editor.source.record
+    if (!record) return
+    await settle()
+    const project = editor.project
+    const saved = await store.save(record.id, project, record.revision)
+    await refresh()
+    // Edits made while the save was under way stay as the new revision's draft.
+    const later = editor.project
+    openRecord(later === project ? saved : { ...saved, draft: later }, editor)
+    editor.notice = `${saved.name} saved as a new revision.${later === project ? '' : ' Edits made since are kept as its draft.'}`
+  })
+  function duplicate() {
+    const copy = structuredClone(editor.project)
+    delete copy.source
+    copy.name = `${editor.source.name} copy`
+    addProject(copy, `${copy.name} created from ${editor.source.name}${editor.changes.length ? ', with its unsaved changes' : ''}.`)
+  }
+  const remove = () => task(async () => {
+    const record = editor.source.record
+    if (!record || !window.confirm(`Delete ${record.name} and its revisions from ${store.lasting ? 'this browser' : 'this page'}? Download it first if you need it.`)) return
+    await settle()
+    await store.remove(record.id)
+    await refresh()
+    editor = stylos(editor)
+    editor.notice = `${record.name} deleted.`
+  })
   const VIEWS = $derived<View[]>(editor.scale ? ['Palette', 'Semantic', 'Special', 'Changes'] : ['Palette', 'Semantic', 'Changes'])
   const viewLabel = (view: View) => view === 'Special' && !editor.isStylos ? 'Families' : view
   let fileInput: HTMLInputElement
@@ -92,20 +144,20 @@
     <div class="wordmark">stylos<span class="wordmark-divider"></span><span>Colors</span></div>
     <h1 class="header-title">{editor.isStylos ? 'The system, in color.' : editor.source.name}</h1>
     <div class="header-actions">
-      {#if !editor.isStylos}<Button variant="ghost" tone="base" size="small" labelText="Back to Stylos" onclick={backToStylos} />{/if}
       <Button variant="outline" tone="base" size="small" labelText="Open JSON…" hasLeadingIcon onclick={() => fileInput.click()}>
         {#snippet leadingIcon()}<Icon name="file_open" />{/snippet}
       </Button>
       <input bind:this={fileInput} hidden type="file" accept=".json,application/json"
         onchange={event => { void editor.loadFile(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
       {#if editor.isStylos}<Button variant="outline" tone="base" size="small" labelText="Export for Figma…" onclick={() => { exporting = true }} />{/if}
-      <Button size="small" labelText={`Save draft · ${editor.editedCount}`} hasLeadingIcon state={editor.editedCount || !editor.isStylos ? 'default' : 'disabled'}
+      <Button variant={editor.isStylos ? 'base' : 'outline'} tone={editor.isStylos ? 'primary' : 'base'} size="small" labelText={editor.isStylos ? `Save draft · ${editor.editedCount}` : 'Download'} hasLeadingIcon state={editor.editedCount || !editor.isStylos ? 'default' : 'disabled'}
         onclick={() => { const file = editor.draftFile(); download(file.name, file.content) }}>
         {#snippet leadingIcon()}<Icon name="download" />{/snippet}
       </Button>
     </div>
   </header>
 
+  <ProjectBar {editor} {store} {projects} {busy} onSwitch={switchTo} onSave={save} onDuplicate={duplicate} onRemove={remove} />
   {#if exporting && editor.isStylos}<FigmaExport {editor} onClose={() => { exporting = false }} />{/if}
   {#if editor.isStylos}<ServerWorkspace {editor} />{/if}
 
@@ -162,7 +214,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>{editor.editedCount ? `${editor.editedCount} edited values · ` : ''}{editor.storageAvailable ? 'Draft saved in this browser' : 'Save a file to keep your draft'}</span>
+    <span>{editor.editedCount ? `${editor.editedCount} edited values · ` : ''}{editor.storageAvailable ? editor.isStylos || store.lasting ? 'Draft saved in this browser' : 'Draft kept until this page closes' : 'Download the draft to keep it'}</span>
     <span class="footer-credit">Color engine & graphs adapted from <Link size="small" tone="base" href="https://github.com/ardov/huetone" labelText="Huetone" /> · <Link size="small" tone="base" href="./LICENSE.huetone.txt" labelText="MIT" /></span>
   </footer>
 </div>
