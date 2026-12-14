@@ -74,7 +74,8 @@ test('one continuous input edit has one undo, later actions branch and restored 
 });
 
 test('semantic and special roles retain the full hierarchy with aligned state order and filtering', async () => {
-  const { groupRoles, ROLE_STATES } = await import('../apps/colors/src/role-groups.mjs');
+  const { groupRoles } = await import('../apps/colors/src/role-groups.mjs');
+  const ROLE_STATES = ['default', 'hover', 'active', 'disabled'];
   const flatten = groups => groups.flatMap(area => area.sections.flatMap(section => section.families.flatMap(family => family.roles)));
   for (const special of [false, true]) {
     const grouped = groupRoles(snapshot.roles, special);
@@ -82,6 +83,8 @@ test('semantic and special roles retain the full hierarchy with aligned state or
     const bold = grouped.find(area => area.area === 'surface').sections.find(section => section.name === 'bold');
     const family = bold.families.find(family => family.name === (special ? 'indigo' : 'base'));
     assert.deepEqual(family.roles.map(role => role.path.split('/').at(-1)), ROLE_STATES);
+    assert.deepEqual(family.states, ROLE_STATES, 'a Stylos surface family is a row with a column per state');
+    assert.equal(grouped.find(area => area.area === 'text')?.sections[0].families[0].states ?? null, null, 'text roles are no row');
   }
   const hover = groupRoles(snapshot.roles, false, 'surface/bold/base/hover');
   assert.equal(hover[0].sections[0].families[0].name, 'base');
@@ -170,4 +173,19 @@ test('a transfer carries role and scale edits and opens as the same draft', () =
   assert.equal(bundle.roles.find(role => role.path === 'border/special/indigo').ref.dark, 'palette/indigo/900');
   const patch = draftFromFigmaBundle(snapshot, bundle);
   assert.deepEqual(importAssignments(snapshot, patch, importChanges(snapshot, patch)), assignments);
+});
+
+test('the role tree groups any project by path: namespaces skipped, state words as columns', async () => {
+  const { groupRoles } = await import('../apps/colors/src/role-groups.mjs');
+  const roles = ['app/action/primary/default', 'app/action/primary/hover', 'app/action/primary/pressed', 'app/action/secondary/default',
+    'app/action/secondary/disabled', 'app/status/danger/bg', 'app/status/danger/fg', 'app/fg/default', 'app/fg/muted']
+    .map(path => ({ path, generated: null }));
+  const tree = groupRoles(roles, false);
+  assert.deepEqual(tree.map(area => area.area), ['action', 'status', 'fg'], 'app/ is a namespace, not an area');
+  const [action] = tree[0].sections;
+  assert.deepEqual(action.states, ['default', 'hover', 'pressed', 'disabled']);
+  assert.deepEqual(action.families.map(family => [family.name, family.roles.map(role => role.path.split('/').at(-1))]),
+    [['primary', ['default', 'hover', 'pressed']], ['secondary', ['default', 'disabled']]]);
+  assert.equal(tree[1].sections[0].families[0].states, null, 'bg and fg are not states');
+  assert.deepEqual(tree[2].sections[0].families[0].states, null, 'default and muted: one state word is no row');
 });

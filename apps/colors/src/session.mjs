@@ -24,6 +24,15 @@ export function assignRole(project, base, path, theme, binding) {
   return next
 }
 
+/** Set a role's preview kind; null clears it. A kind set back to the opened
+ * one is no change, as the difference compares values. @param {Project} project @param {string} path @param {import('./project.mjs').RoleKind|null} kind */
+export function setRoleKind(project, path, kind) {
+  if (!project.roles[path]) throw new Error(`Unknown role: ${path}.`)
+  const next = structuredClone(project)
+  next.roles[path].kind = kind ?? null
+  return next
+}
+
 /** @param {Project} project @param {Project} base @param {string} path @param {string} [theme] */
 export function revertRole(project, base, path, theme) {
   const source = base.roles[path]

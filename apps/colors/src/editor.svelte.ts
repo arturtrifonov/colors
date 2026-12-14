@@ -3,12 +3,13 @@
 // a draft is checked and kept — Stylos's draft format for Stylos, the project
 // itself for any other (source.ts).
 import { colorSpaces } from './huetone/shared/colorFuncs'
+import { wcagContrast } from './huetone/shared/color'
 import { spaceName } from './huetone/shared/types'
 import type { LCH } from './huetone/shared/types'
 import { colorCss } from './model.mjs'
 import { FORMAT, addRamp, addStep, allRoles, colorValue, diffProjects, groupById, lastSegment, resolveRole, setColor } from './project.mjs'
-import type { Binding, Project } from './project.mjs'
-import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine } from './session.mjs'
+import type { Binding, Project, RoleKind } from './project.mjs'
+import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine, setRoleKind } from './session.mjs'
 import { stylosChangesFromProject, stylosStateFromProject } from './stylos-project.mjs'
 import type { Source } from './source.mjs'
 import { coordinateOf, editorColor, interpolatedStep, outsideSrgb } from './editing'
@@ -150,25 +151,46 @@ export class Editor {
     const backgrounds = this.roles.filter(role => role.path.startsWith('background/'))
     return backgrounds.length ? backgrounds : this.roles.filter(role => this.roleMap.get(role.path)?.kind === 'surface' && !role.generated)
   })
-  /** The roles previews draw samples with; Stylos names first, then the first of a kind. */
+  /** The roles previews draw samples with; Stylos names first, then by kind:
+   * the first surface and text role, and as the inverted ink the text role
+   * that differs most from the first in lightness. */
   samples = $derived.by(() => {
-    const pick = (names: string[], kind: string) => names.find(name => this.roleMap.has(name)) ??
-      [...this.roleMap].find(([, role]) => role.kind === kind && !role.generated)?.[0] ?? null
+    const ofKind = (kind: string) => [...this.roleMap].filter(([, role]) => role.kind === kind && !role.generated).map(([path]) => path)
+    const pick = (names: string[], kind: string) => names.find(name => this.roleMap.has(name)) ?? ofKind(kind)[0] ?? null
+    const ink = pick(['text/base'], 'text')
+    const light = (path: string) => colorSpaces[this.space].hex2color(this.resolve(path).hex)?.l ?? 0
+    const far = ink && !this.roleMap.has('text/inverted') ? [...ofKind('text')]
+      .sort((a, b) => Math.abs(light(b) - light(ink)) - Math.abs(light(a) - light(ink)))[0] ?? null : null
     return {
       fill: pick(['surface/subtle/base/default'], 'surface'),
-      ink: pick(['text/base'], 'text'),
-      inverted: pick(['text/inverted'], 'text'),
+      ink,
+      inverted: this.roleMap.has('text/inverted') ? 'text/inverted' : far,
       disabled: pick(['text/disabled'], 'text'),
     }
   })
+  /** The ink a surface preview writes with: the disabled ink on a disabled
+   * state, otherwise whichever of the ink and the inverted ink reads better. */
+  inkOn = (path: string, theme: string = this.theme) => {
+    const { ink, inverted, disabled } = this.samples
+    if (path.endsWith('/disabled') && disabled) return disabled
+    if (!ink || !inverted) return ink
+    const surface = this.resolve(path, theme).hex
+    return wcagContrast(this.resolve(inverted, theme).hex, surface) > wcagContrast(this.resolve(ink, theme).hex, surface) ? inverted : ink
+  }
   dependents = (path: string, theme: string = this.theme) => dependentRoles(this.project, path, theme)
-  roleEdited = (path: string) => this.changes.some(change => change.type === 'role' && change.path === path)
+  roleEdited = (path: string) => this.changes.some(change => change.type === 'role' && change.path === path || change.type === 'property' && change.of === 'role' && change.id === path)
   groupedRoles = (special: boolean, filter: string) => groupRoles(this.roles, special, filter)
 
-  /** The project's hue-family rule, shown as the Special view; Stylos's special scale. */
-  scale = $derived(this.project.rules.find(rule => rule.type === 'hue-family') ?? null)
-  scaleTarget = (template: string, theme: string): string => this.scale!.lines[template][theme] ?? this.scale!.lines[template]['*']
-  scaleEdited = (template: string) => this.changes.some(change => change.type === 'rule' && change.template === template)
+  /** The project's hue-family rules, shown in the Families view; Stylos has
+   * one, its special scale. */
+  rules = $derived(this.project.rules.filter(rule => rule.type === 'hue-family'))
+  scale = $derived(this.rules[0] ?? null)
+  private ruleById = (id: string) => this.project.rules.find(rule => rule.id === id)!
+  scaleTarget = (ruleId: string, template: string, theme: string): string => {
+    const lines = this.ruleById(ruleId).lines[template]
+    return lines[theme] ?? lines['*']
+  }
+  scaleEdited = (ruleId: string, template: string) => this.changes.some(change => change.type === 'rule' && change.rule === ruleId && change.template === template)
 
   /** Grayscale changes only what is shown, never a token value. */
   previewColor = (value: string, path?: string | null) => {
@@ -259,11 +281,17 @@ export class Editor {
     const binding: Binding = { palette: target }
     this.attempt(() => assignRole(this.project, this.base, path, theme, binding))
   }
-  revertRole = (path: string, theme?: string) => { this.attempt(() => revertRole(this.project, this.base, path, theme)) }
-  assignScale = (template: string, theme: string, target: string) => {
-    this.attempt(() => assignRuleLine(this.project, this.base, this.scale!.id, template, theme, target))
+  /** Bind a role to a palette colour, another role or its own value. */
+  bindRoleTo = (path: string, theme: string, binding: Binding) => {
+    this.attempt(() => assignRole(this.project, this.base, path, theme, binding))
   }
-  revertScale = (template: string, theme?: string) => { this.attempt(() => revertRuleLine(this.project, this.base, this.scale!.id, template, theme)) }
+  setKind = (path: string, kind: RoleKind | null) => { this.attempt(() => setRoleKind(this.project, path, kind)) }
+  descriptionOf = (path: string) => this.project.roles[path]?.description ?? null
+  revertRole = (path: string, theme?: string) => { this.attempt(() => revertRole(this.project, this.base, path, theme)) }
+  assignScale = (ruleId: string, template: string, theme: string, target: string) => {
+    this.attempt(() => assignRuleLine(this.project, this.base, ruleId, template, theme, target))
+  }
+  revertScale = (ruleId: string, template: string, theme?: string) => { this.attempt(() => revertRuleLine(this.project, this.base, ruleId, template, theme)) }
 
   reset = () => {
     if (this.recovery && !window.confirm('Discard the saved draft that could not be restored? Download it first if you need it.')) return

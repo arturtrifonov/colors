@@ -74,7 +74,7 @@
             {#each rules as change (`${change.rule}:${change.template}:${change.theme}`)}
               <TableRowBody size="small">
                 <TableCellText cellText={change.template} /><TableCellText cellText={themeLabel(change.theme)} /><TableCellText cellText={ruleSide(change, change.before, editor.base)} /><TableCellText cellText={ruleSide(change, change.after, editor.project)} />
-                <td class="action-cell"><Button variant="ghost" tone="base" size="extra small" labelText="Revert" onclick={() => editor.revertScale(change.template, change.theme)} /></td>
+                <td class="action-cell"><Button variant="ghost" tone="base" size="extra small" labelText="Revert" onclick={() => editor.revertScale(change.rule, change.template, change.theme)} /></td>
               </TableRowBody>
             {/each}
           </tbody>

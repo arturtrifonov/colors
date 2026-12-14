@@ -1,43 +1,102 @@
 <script lang="ts">
-  import { Button, Tag } from '@stylos/ui'
+  // The selected role: per theme what it is bound to — a palette step, another
+  // role or its own value — and, outside Stylos, its preview kind. A Stylos
+  // draft records palette steps only, so its roles keep the step picker alone.
+  import { Button, DropdownItemDefault, InputText, Select, Switcher, SwitcherItem, Tag } from '@stylos/ui'
   import { wcagContrast } from './huetone/shared/color'
   import StepPicker from './StepPicker.svelte'
   import type { Editor, RoleItem } from './editor.svelte'
+  import type { RoleKind } from './project.mjs'
 
   let { editor, role, comparePath }: { editor: Editor; role: RoleItem; comparePath: string } = $props()
+  type Mode = 'palette' | 'role' | 'value'
+  const KINDS: RoleKind[] = ['surface', 'text', 'border', 'shadow']
+  const NONE = 'none'
+  const HEX = /^#[0-9a-f]{6}$/i
   const edited = $derived(editor.roleEdited(role.path))
-  const isText = $derived((editor.kindOf(role.path) ?? role.path.split('/')[0]) === 'text')
+  const general = $derived(!editor.isStylos)
+  const kind = $derived(editor.kindOf(role.path))
+  const isText = $derived(kind === 'text')
+  const description = $derived(editor.descriptionOf(role.path))
+  const others = $derived(editor.roles.filter(item => item.path !== role.path).map(item => item.path))
+  // A mode chosen but not yet bound, by theme. The view keys the inspector by
+  // role, so another role starts afresh.
+  let chosen = $state<Record<string, Mode>>({})
+  let typed = $state<Record<string, string>>({})
 
+  function modeOf(theme: string): Mode {
+    if (chosen[theme]) return chosen[theme]
+    const binding = editor.bindingOf(role.path, theme)
+    return binding && 'role' in binding ? 'role' : binding && 'value' in binding ? 'value' : 'palette'
+  }
   function contrast(mode: string) {
     const color = editor.resolve(role.path, mode)
     if (!editor.hasRole(comparePath)) return null
     const ground = editor.resolve(comparePath, mode)
     return isText && color.alpha === 1 && ground.alpha === 1 ? wcagContrast(color.hex, ground.hex) : null
   }
+  function setValue(theme: string, text: string) {
+    typed = { ...typed, [theme]: text }
+    const hex = text.trim().startsWith('#') ? text.trim() : `#${text.trim()}`
+    if (HEX.test(hex)) editor.bindRoleTo(role.path, theme, { value: hex.toLowerCase() })
+  }
+  const kindLabel = (value: string) => value === NONE ? 'No kind' : value.charAt(0).toUpperCase() + value.slice(1)
 </script>
 
 <aside class="inspector role-inspector" aria-label="Selected role">
   <div class="panel-heading">
     <h2 class="stylos-heading-h6"><code>{role.path}</code></h2>
-    {#if edited}<Tag size="extra small" tone="primary" textCase="original" labelText="reassigned" />{/if}
+    {#if edited}<Tag size="extra small" tone="primary" textCase="original" labelText="edited" />{/if}
   </div>
+  {#if description || general}
+    <div class="role-about">
+      {#if description}<p>{description}</p>{/if}
+      {#if general}
+        <Select size="small" labelText="Preview kind" inputText={kindLabel(kind ?? NONE)}
+          bind:value={() => kind ?? NONE, next => editor.setKind(role.path, next === NONE ? null : next as RoleKind)}>
+          {#each [NONE, ...KINDS] as option (option)}<DropdownItemDefault value={option} labelText={kindLabel(option)} />{/each}
+        </Select>
+      {/if}
+    </div>
+  {/if}
   {#each editor.themes as theme (theme.id)}
     {@const mode = theme.id}
     {@const color = editor.resolve(role.path, mode)}
     {@const binding = editor.bindingOf(role.path, mode)}
     {@const ref = color.palette ?? ''}
     {@const ratio = contrast(mode)}
+    {@const how = modeOf(mode)}
     <section class="binding" aria-label={`${theme.name} binding`}>
       <div class="binding-heading">
         <h3>{theme.name}</h3>
         <span class="binding-value"><span class="role-dot" style:background={editor.previewColor(color.hex, color.palette)}></span>{binding && 'role' in binding ? `follows ${binding.role} · ` : binding && 'value' in binding ? 'own value · ' : `${ref} · `}{color.hex}{color.alpha !== 1 ? ` · ${Math.round(color.alpha * 100)}%` : ''}</span>
         {#if ratio !== null}<span class="contrast-ratio" title={`WCAG contrast against ${comparePath}; a ratio alone does not assess a component`}>{ratio.toFixed(2)}:1</span>{/if}
       </div>
-      <StepPicker {editor} theme={mode} value={ref} label={`${role.path} ${theme.name}`} onChange={next => editor.assignRole(role.path, mode, next)} />
+      {#if general}
+        <Switcher size="extra small" accessibleName={`${theme.name}: bind to`} bind:value={() => how, next => { chosen = { ...chosen, [mode]: next as Mode } }}>
+          <SwitcherItem value="palette" labelText="Palette step" />
+          <SwitcherItem value="role" labelText="Another role" />
+          <SwitcherItem value="value" labelText="Own value" />
+        </Switcher>
+      {/if}
+      {#if how === 'palette'}
+        <StepPicker {editor} theme={mode} value={ref} label={`${role.path} ${theme.name}`} onChange={next => editor.bindRoleTo(role.path, mode, { palette: next })} />
+      {:else if how === 'role'}
+        <Select size="small" labelText="Follows" hasLabel={false} accessibleName={`${role.path} ${theme.name} follows`} maxHeight="320px"
+          hasPlaceholder placeholderText="Choose a role" inputText={binding && 'role' in binding ? binding.role : ''}
+          bind:value={() => binding && 'role' in binding ? binding.role : '', next => editor.bindRoleTo(role.path, mode, { role: next })}>
+          {#each others as path (path)}<DropdownItemDefault value={path} labelText={path} />{/each}
+        </Select>
+      {:else}
+        <InputText size="small" labelText="Value" hasLabel={false} accessibleName={`${role.path} ${theme.name} value`} hasPlaceholder placeholderText="#rrggbb"
+          validation={typed[mode] && !HEX.test(typed[mode].trim().startsWith('#') ? typed[mode].trim() : `#${typed[mode].trim()}`) ? 'error' : 'off'}
+          bind:value={() => typed[mode] ?? (binding && 'value' in binding ? binding.value : color.hex), text => setValue(mode, text)} />
+      {/if}
     </section>
   {/each}
   <div class="binding-actions">
-    <Button variant="outline" tone="base" size="small" labelText="Open step in palette" onclick={() => editor.openStep(editor.resolve(role.path).palette ?? editor.selected)} />
+    <Button variant="outline" tone="base" size="small" labelText="Open step in palette" state={editor.resolve(role.path).palette ? 'default' : 'disabled'}
+      onclick={() => editor.openStep(editor.resolve(role.path).palette ?? editor.selected)} />
     <Button variant="outline" tone="base" size="small" labelText="Revert role" state={edited ? 'default' : 'disabled'} onclick={() => editor.revertRole(role.path)} />
   </div>
 </aside>

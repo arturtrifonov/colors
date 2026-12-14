@@ -68,11 +68,12 @@ main { width: 100%; max-width: 1900px; padding: 20px 24px 40px; margin: 0 auto; 
 .role-area { margin-bottom: 32px; border: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); border-radius: var(--stylos-radius-large); }
 .role-section { border-top: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); padding: 20px 22px 24px; }
 .role-section > h3 { font-size: 18px; margin-bottom: 18px; }
-.state-headings, .role-family { display: grid; grid-template-columns: 100px repeat(4, minmax(0, 1fr)); gap: 14px; }
+.state-headings, .role-family { display: grid; grid-template-columns: 100px repeat(var(--states, 4), minmax(0, 1fr)); gap: 14px; }
 .state-headings { font-size: 13px; color: var(--stylos-color-text-secondary); margin-bottom: 10px; }
 .role-family { margin-top: 14px; align-items: stretch; }
 .role-family h4 { grid-column: 1; font-size: 14px; font-weight: 500; align-self: center; overflow-wrap: anywhere; }
 .role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.role-grid > h4 { grid-column: 1 / -1; font-size: 14px; font-weight: 500; margin: 0; }
 .role-card { text-align: start; padding: 0; overflow: hidden; white-space: normal; background: var(--stylos-color-background-base); color: var(--stylos-color-text-base); min-width: 0; border: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); border-radius: var(--stylos-radius-small); font: inherit; cursor: pointer; }
 .role-card:hover, .role-card:focus-visible, .role-card.selected { outline: var(--stylos-border-width-thick) solid var(--stylos-color-text-base); outline-offset: 2px; }
 .role-card.changed { border-color: var(--stylos-color-border-primary); }
@@ -108,7 +109,7 @@ main { width: 100%; max-width: 1900px; padding: 20px 24px 40px; margin: 0 auto; 
   .graph-section { flex-shrink: 0; }
   .workspace-toolbar { flex-wrap: wrap; }
   .editing-toolbar { justify-content: flex-start; }
-  .state-headings, .role-family { grid-template-columns: 70px repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .state-headings, .role-family { grid-template-columns: 70px repeat(var(--states, 4), minmax(0, 1fr)); gap: 10px; }
   .role-card-info { padding: 10px; }
 }
 @media (max-width: 650px) {
@@ -223,3 +224,5 @@ main { width: 100%; max-width: 1900px; padding: 20px 24px 40px; margin: 0 auto; 
 }
 .workspace-toolbar { flex-wrap: wrap; }
 .view-tabs { flex: 1 1 340px; min-width: 0; }
+.role-about { display: flex; flex-direction: column; gap: var(--stylos-dimension-gap-g-0_750); padding: var(--stylos-dimension-gap-g-1_000) var(--stylos-dimension-gap-g-1_250); border-bottom: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); }
+.role-about p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--stylos-color-text-secondary); }
