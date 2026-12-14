@@ -139,8 +139,9 @@ new canonical tokens to regenerate the development snapshot.
 order in [`PLAN.md`](../../PLAN.md) §4.4: a `colors-project` document with any
 number of themes, a themed or shared palette, roles bound to colours, roles or
 values, and `hue-family` rules. `src/stylos-project.mjs` reads the Stylos snapshot
-and `stylos-color-changes` drafts into it and writes them back. The editor does
-not use it yet.
+and `stylos-color-changes` drafts into it and writes them back. The editor holds
+a project as its state; `src/session.mjs` has the edits that compare against the
+opened project. The interface still assumes two themes.
 
 ## Import recognition (spike)
 

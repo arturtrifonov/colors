@@ -1,4 +1,4 @@
-/** @typedef {import('./model.mjs').Role} Role */
+/** @typedef {{path:string, generated:string|null}} Role */
 export const ROLE_STATES = ['default', 'hover', 'active', 'disabled']
 
 /** @param {string} value */

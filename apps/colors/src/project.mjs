@@ -29,7 +29,7 @@ const KINDS = ['surface', 'text', 'border', 'shadow']
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
 
 export const themeIds = (/** @type {Project} */ project) => project.themes.map(theme => theme.id)
-export const lastSegment = (/** @type {string} */ path) => path.split('/').at(-1)
+export const lastSegment = (/** @type {string} */ path) => path.split('/').at(-1) ?? ''
 
 /** The key a theme's value lives under. @param {Project} project @param {string} theme */
 export const valueKey = (project, theme) => project.palette.themed ? theme : SHARED

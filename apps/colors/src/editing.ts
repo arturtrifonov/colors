@@ -3,37 +3,43 @@ import { oklch, cielch } from './huetone/shared/colorFuncs/colorModels'
 import { sycledLerp } from './huetone/shared/interpolation'
 import { spaceName } from './huetone/shared/types'
 import type { LCH } from './huetone/shared/types'
-import { rampPaths } from './model.mjs'
-import type { Palette, Coordinates, Theme } from './model.mjs'
+import { colorValue, groupById, lastSegment, valueKey } from './project.mjs'
+import type { Coordinate, Project } from './project.mjs'
 
 const models = { oklch, cielch }
-export const coordinateKey = (path: string, theme: Theme) => `${theme}:${path}`
 
-export function editorColor(palette: Palette, coordinates: Coordinates, path: string, theme: Theme, space: spaceName) {
-  const point = coordinates[coordinateKey(path, theme)]
-  if (!point) return colorSpaces[space].hex2color(palette[path][theme])!
-  const lch = point.space === space ? point.lch : models[space].xyz2lch(models[point.space].lch2xyz(point.lch))
-  const color = colorSpaces[space].lch2color(lch)
-  // Changing the graph's space must not change its stored sRGB projection.
-  return { ...color, hex: palette[path][theme] }
+/** @returns the stored LCH point of a colour in a theme, if it has one. */
+export function coordinateOf(project: Project, path: string, theme: string): Coordinate | null {
+  return project.palette.colors[path]?.coordinates?.[valueKey(project, theme)] ?? null
 }
 
-export function outsideSrgb(coordinates: Coordinates, path: string, theme: Theme) {
-  const point = coordinates[coordinateKey(path, theme)]
-  return Boolean(point && !colorSpaces[point.space].lch2color(point.lch).within_sRGB)
+export function editorColor(project: Project, path: string, theme: string, space: spaceName) {
+  const hex = colorValue(project, path, theme)!
+  const point = coordinateOf(project, path, theme)
+  if (!point) return colorSpaces[space].hex2color(hex)!
+  const lch = point.space === space ? point.lch : models[space].xyz2lch(models[point.space].lch2xyz(point.lch))
+  const color = colorSpaces[space].lch2color(lch as LCH)
+  // Changing the graph's space must not change its stored sRGB projection.
+  return { ...color, hex }
+}
+
+export function outsideSrgb(project: Project, path: string, theme: string) {
+  const point = coordinateOf(project, path, theme)
+  return Boolean(point && !colorSpaces[point.space].lch2color(point.lch as LCH).within_sRGB)
 }
 
 export { validateProjections } from './projection.mjs'
 
-export function interpolatedStep(palette: Palette, coordinates: Coordinates, hue: string, step: string, theme: Theme, space: spaceName) {
-  const paths = rampPaths(palette, hue)
+/** A new step's colour, between its neighbours in the group's order. */
+export function interpolatedStep(project: Project, group: string, step: string, theme: string, space: spaceName) {
+  const paths = groupById(project, group)!.members
   const value = Number(step)
-  const before = [...paths].reverse().find(path => Number(path.split('/')[1]) < value) ?? paths[0]
-  const after = paths.find(path => Number(path.split('/')[1]) > value) ?? paths[paths.length - 1]
-  if (before === after) return palette[before][theme]
-  const a = editorColor(palette, coordinates, before, theme, space)
-  const b = editorColor(palette, coordinates, after, theme, space)
-  const t = (value - Number(before.split('/')[1])) / (Number(after.split('/')[1]) - Number(before.split('/')[1]))
+  const before = [...paths].reverse().find(path => Number(lastSegment(path)) < value) ?? paths[0]
+  const after = paths.find(path => Number(lastSegment(path)) > value) ?? paths[paths.length - 1]
+  if (before === after) return colorValue(project, before, theme)!
+  const a = editorColor(project, before, theme, space)
+  const b = editorColor(project, after, theme, space)
+  const t = (value - Number(lastSegment(before))) / (Number(lastSegment(after)) - Number(lastSegment(before)))
   const lch: LCH = [a.l + (b.l - a.l) * t, a.c + (b.c - a.c) * t, sycledLerp(a.h, b.h, t, 360)]
   return colorSpaces[space].lch2color(lch).hex
 }

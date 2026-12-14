@@ -3,8 +3,8 @@
   import Scale from './huetone/components/ColorGraph/Scale.svelte'
   import { wcagContrast } from './huetone/shared/color'
   import type { Channel } from './huetone/shared/types'
-  import { coordinateKey, outsideSrgb } from './editing'
-  import { rampPaths } from './model.mjs'
+  import { outsideSrgb } from './editing'
+  import { lastSegment } from './project.mjs'
   import HexEditor from './HexEditor.svelte'
   import type { Editor } from './editor.svelte'
 
@@ -13,15 +13,15 @@
   let adding = $state<'row' | 'step' | null>(null)
   let newName = $state('')
 
-  const snapshot = $derived(editor.snapshot)
   const theme = $derived(editor.theme)
   const selected = $derived(editor.selected)
-  const sourceValue = $derived(snapshot.palette[selected]?.[theme])
-  const isNew = $derived(!snapshot.palette[selected])
-  const isNewHue = $derived(!Object.keys(snapshot.palette).some(path => path.startsWith(`${editor.hue}/`)))
+  const sourceValue = $derived(editor.baseColorOf(selected, theme))
+  const isNew = $derived(!sourceValue)
+  const isNewHue = $derived(editor.isNewGroup(editor.hue))
   const selectedIndex = $derived(editor.ramp.indexOf(selected))
-  const dependent = $derived(editor.project.roles.filter(role => editor.roleBinding(role, theme) === `palette/${selected}`))
-  const unchanged = $derived(!isNew && editor.palette[selected][theme] === sourceValue && !editor.coordinates[coordinateKey(selected, theme)])
+  const dependent = $derived(editor.dependents(selected, theme))
+  const unchanged = $derived(!isNew && !editor.colorChanged(selected, theme))
+  const loose = $derived(editor.project.palette.groups.find(group => group.id === editor.hue)?.kind !== 'ramp')
 
   function add(event: SubmitEvent) {
     event.preventDefault()
@@ -57,16 +57,16 @@
         <div class="ramp-row" class:selected-ramp={group === editor.hue}>
           <span class="ramp-name">{group}</span>
           <div class="ramp-swatches">
-            {#each rampPaths(editor.palette, group) as path (path)}
-              {@const value = editor.palette[path][theme]}
+            {#each editor.membersOf(group) as path (path)}
+              {@const value = editor.colorOf(path, theme)}
               {@const preview = editor.previewColor(value, path)}
-              {@const changed = value !== snapshot.palette[path]?.[theme] || Boolean(editor.coordinates[coordinateKey(path, theme)])}
-              {@const outside = outsideSrgb(editor.coordinates, path, theme)}
+              {@const changed = editor.colorChanged(path, theme)}
+              {@const outside = outsideSrgb(editor.project, path, theme)}
               <button type="button" class="swatch" class:selected={selected === path} class:out-of-gamut={outside}
                 style:background-color={preview} style:color={ink(preview)}
                 aria-label={`${path}, ${value}${changed ? ', changed' : ''}${outside ? ', outside sRGB' : ''}`} aria-pressed={selected === path}
                 title={`${path} · ${value}${outside ? ' · Outside sRGB — showing mapped preview' : ''}`} onclick={() => { editor.selection = path }}>
-                <span>{path.split('/')[1]}</span>
+                <span>{lastSegment(path)}</span>
                 {#if outside}<strong aria-hidden="true">!</strong>{/if}
                 {#if changed}<i aria-hidden="true"></i>{/if}
               </button>
@@ -90,11 +90,11 @@
     <div class="panel-heading"><h2 class="stylos-heading-h5">{selected}</h2><span class="eyebrow">{theme}</span></div>
     <div class="color-comparison">
       <div style:background={editor.previewColor(sourceValue ?? 'var(--stylos-color-background-tertiary)')}><span>Source</span><code>{sourceValue ?? 'New token'}</code></div>
-      <div style:background={editor.previewColor(editor.palette[selected][theme], selected)}><span>Draft</span><code>{editor.palette[selected][theme]}</code></div>
+      <div style:background={editor.previewColor(editor.colorOf(selected, theme), selected)}><span>Draft</span><code>{editor.colorOf(selected, theme)}</code></div>
     </div>
     <div class="hex-row">
       {#key `${selected}:${theme}`}
-        <HexEditor value={editor.palette[selected][theme]} onEditStart={editor.beginEdit} onEditEnd={editor.endEdit} onChange={value => editor.edit(selected, theme, value)} />
+        <HexEditor value={editor.colorOf(selected, theme)} onEditStart={editor.beginEdit} onEditEnd={editor.endEdit} onChange={value => editor.edit(selected, theme, value)} />
       {/key}
       <Button variant="outline" tone="base" size="small" state={unchanged ? 'disabled' : 'default'}
         labelText={isNew ? (isNewHue ? 'Remove new row' : 'Remove new step') : 'Revert token'} onclick={() => editor.revert(selected, theme)} />
@@ -105,8 +105,8 @@
     </div>
     {#if editor.outside.includes(selected)}<p class="gamut-explanation">This color is outside sRGB. The swatch shows a mapped preview; the graph keeps your original LCH values.</p>{/if}
     <div class="bulk-actions">
-      <Button variant="outline" tone="base" size="small" labelText="Apply hue to row" state={editor.hue === 'mono' ? 'disabled' : 'default'} onclick={() => editor.applyChannel('h')} />
-      <Button variant="outline" tone="base" size="small" labelText="Apply lightness to step" state={editor.hue === 'mono' ? 'disabled' : 'default'} onclick={() => editor.applyChannel('l')} />
+      <Button variant="outline" tone="base" size="small" labelText="Apply hue to row" state={loose ? 'disabled' : 'default'} onclick={() => editor.applyChannel('h')} />
+      <Button variant="outline" tone="base" size="small" labelText="Apply lightness to step" state={loose ? 'disabled' : 'default'} onclick={() => editor.applyChannel('l')} />
     </div>
     <div class="graphs">
       {#each CHANNELS as [channel, name] (channel)}

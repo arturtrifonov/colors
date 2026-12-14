@@ -1,36 +1,42 @@
-// One editing session: the draft, its history and what the screen is showing.
+// One editing session: the project, the one it was opened as, its history and
+// what the screen is showing. The project is the state; Stylos's draft format
+// is read and written through stylos-project.mjs at the edges (storage, files,
+// the server and Figma) until step 2 of PLAN.md §4.4.
 import { colorSpaces } from './huetone/shared/colorFuncs'
 import { spaceName } from './huetone/shared/types'
 import type { LCH } from './huetone/shared/types'
-import { MODES, addHue, addStep, assignRole, assignScale, colorCss, createDraft, exportChanges, importAssignments, importChanges, noAssignments, rampPaths, resolveRole, scaleRef, withDraftRoles } from './model.mjs'
-import type { Assignments, ChangeSet, Coordinates, Palette, Role, Snapshot, Theme } from './model.mjs'
-import { coordinateKey, editorColor, interpolatedStep, outsideSrgb, validateProjections } from './editing'
+import { colorCss } from './model.mjs'
+import type { ChangeSet, Snapshot, Theme } from './model.mjs'
+import { addRamp, addStep, allRoles, colorValue, groupById, lastSegment, resolveRole, setColor } from './project.mjs'
+import type { Binding, Project } from './project.mjs'
+import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine } from './session.mjs'
+import { SPECIAL, projectFromSnapshot, projectFromStylosChanges, stylosChangesFromProject, stylosStateFromProject } from './stylos-project.mjs'
+import { coordinateOf, editorColor, interpolatedStep, outsideSrgb, validateProjections } from './editing'
 import { draftFromFigmaBundle } from './figma-bundle.mjs'
 import { createHistory, recordHistory, redoHistory, undoHistory } from './history.mjs'
 import { groupRoles } from './role-groups.mjs'
 
 const STORAGE = 'stylos.colors.draft.v1'
 export const HEX = /^#[0-9a-f]{6}$/i
-export const PALETTE = 'palette/'
 export type View = 'Palette' | 'Semantic' | 'Special' | 'Changes'
-type State = { palette: Palette; coordinates: Coordinates; assignments: Assignments }
+export type RoleItem = { path: string; generated: string | null }
 
-function opened(snapshot: Snapshot, input: ChangeSet): State {
-  const palette = importChanges(snapshot, input)
-  const coordinates = input.coordinates ?? {}
+/** A Stylos draft as a project; its LCH points must project to its HEX values. */
+function opened(snapshot: Snapshot, input: ChangeSet): Project {
+  const project = projectFromStylosChanges(snapshot, input)
+  const { palette, coordinates } = stylosStateFromProject(snapshot, project)
   validateProjections(palette, coordinates)
-  return { palette, coordinates, assignments: importAssignments(snapshot, input, palette) }
+  return project
 }
 
-function restore(snapshot: Snapshot) {
+function restore(snapshot: Snapshot, base: Project) {
   let saved: string | null = null
   try {
     saved = localStorage.getItem(STORAGE)
-    const input = saved ? JSON.parse(saved) as ChangeSet : null
-    const state = input ? opened(snapshot, input) : { palette: createDraft(snapshot), coordinates: {}, assignments: noAssignments() }
-    return { state, problem: '', recovery: '' }
+    const project = saved ? opened(snapshot, JSON.parse(saved) as ChangeSet) : base
+    return { project, problem: '', recovery: '' }
   } catch (error) {
-    return { state: { palette: createDraft(snapshot), coordinates: {}, assignments: noAssignments() }, problem: `Saved draft: ${(error as Error).message}`, recovery: saved ?? '' }
+    return { project: base, problem: `Saved draft: ${(error as Error).message}`, recovery: saved ?? '' }
   }
 }
 
@@ -46,6 +52,7 @@ export function download(name: string, content: string) {
 
 export class Editor {
   readonly snapshot: Snapshot
+  readonly base: Project
   history
   theme = $state<Theme>('light')
   view = $state<View>('Palette')
@@ -63,162 +70,163 @@ export class Editor {
 
   constructor(snapshot: Snapshot) {
     this.snapshot = snapshot
-    const initial = restore(snapshot)
-    this.history = $state.raw(createHistory(initial.state, { palette: createDraft(snapshot), coordinates: {}, assignments: noAssignments() }))
+    this.base = projectFromSnapshot(snapshot)
+    const initial = restore(snapshot, this.base)
+    this.history = $state.raw(createHistory(initial.project, this.base))
     this.notice = initial.problem
     this.recovery = initial.recovery
     this.storageAvailable = !initial.problem
-    this.selection = 'indigo/700' in snapshot.palette ? 'indigo/700' : Object.keys(snapshot.palette)[0]
-    this.selectedRolePath = snapshot.roles.find(role => !role.generated)?.path ?? ''
+    this.selection = this.base.palette.colors['indigo/700'] ? 'indigo/700' : this.base.palette.groups[0].members[0]
+    this.selectedRolePath = Object.keys(this.base.roles)[0] ?? ''
   }
 
-  palette = $derived.by(() => this.history.present.palette)
-  coordinates = $derived.by(() => this.history.present.coordinates)
-  assignments = $derived.by(() => this.history.present.assignments)
-  patch = $derived.by(() => exportChanges(this.snapshot, this.palette, this.coordinates, this.assignments))
-  project = $derived.by(() => withDraftRoles(this.snapshot, this.palette, this.assignments))
-  hues = $derived([...new Set(Object.keys(this.palette).map(path => path.split('/')[0]))])
-  editedCount = $derived(new Set([...this.patch.changes.map(change => coordinateKey(change.path.slice(PALETTE.length), change.mode)), ...Object.keys(this.coordinates)]).size +
+  project = $derived.by(() => this.history.present as Project)
+  /** The project as Stylos's draft: what storage, the server and the changes view read. */
+  patch = $derived.by(() => stylosChangesFromProject(this.snapshot, this.project))
+  /** The project in Stylos's editing shapes, for the Figma transfer formats. */
+  stylosState = $derived.by(() => stylosStateFromProject(this.snapshot, this.project))
+  private roleMap = $derived(allRoles(this.project))
+  roles = $derived<RoleItem[]>([...this.roleMap].map(([path, role]) => ({ path, generated: role.generated })))
+  hues = $derived(this.project.palette.groups.map(group => group.id))
+  coordinateCount = $derived(Object.values(this.project.palette.colors).reduce((sum, color) => sum + Object.keys(color.coordinates ?? {}).length, 0))
+  editedCount = $derived(new Set([...this.patch.changes.map(change => `${change.mode}:${change.path.slice('palette/'.length)}`), ...Object.keys(this.patch.coordinates ?? {})]).size +
     (this.patch.roles?.length ?? 0) + (this.patch.scale?.length ?? 0))
-  outside = $derived(Object.keys(this.palette).filter(path => outsideSrgb(this.coordinates, path, this.theme)))
-  selected = $derived(this.palette[this.selection] ? this.selection : Object.keys(this.palette)[0])
-  hue = $derived(this.selected.split('/')[0])
-  ramp = $derived(rampPaths(this.palette, this.hue))
-  colors = $derived(this.ramp.map(path => editorColor(this.palette, this.coordinates, path, this.theme, this.space)))
+  outside = $derived(Object.keys(this.project.palette.colors).filter(path => outsideSrgb(this.project, path, this.theme)))
+  selected = $derived(this.project.palette.colors[this.selection] ? this.selection : this.project.palette.groups[0].members[0])
+  hue = $derived(groupOf(this.project, this.selected)?.id ?? '')
+  ramp = $derived(groupById(this.project, this.hue)?.members ?? [])
+  colors = $derived(this.ramp.map(path => editorColor(this.project, path, this.theme, this.space)))
   grayscale = $derived(this.grayscalePinned || this.grayscaleHeld)
-  private grayPalette = $derived(this.grayscale ? Object.fromEntries(Object.keys(this.palette).map(path => [path,
-    colorSpaces[this.space].lch2color([editorColor(this.palette, this.coordinates, path, this.theme, this.space).l, 0, 0]).hex,
+  private grayPalette = $derived(this.grayscale ? Object.fromEntries(Object.keys(this.project.palette.colors).map(path => [path,
+    colorSpaces[this.space].lch2color([editorColor(this.project, path, this.theme, this.space).l, 0, 0]).hex,
   ])) : null)
 
+  // Reads. Paths are palette paths, without a `palette/` prefix.
+  colorOf = (path: string, theme: string = this.theme) => colorValue(this.project, path, theme)!
+  baseColorOf = (path: string, theme: string = this.theme) => colorValue(this.base, path, theme)
+  coordinateOf = (path: string, theme: string = this.theme) => coordinateOf(this.project, path, theme)
+  colorChanged = (path: string, theme: string = this.theme) => this.colorOf(path, theme) !== this.baseColorOf(path, theme) ||
+    JSON.stringify(this.coordinateOf(path, theme)) !== JSON.stringify(coordinateOf(this.base, path, theme))
+  groupOf = (path: string) => groupOf(this.project, path)?.id ?? ''
+  membersOf = (group: string) => groupById(this.project, group)?.members ?? []
+  isNewGroup = (group: string) => !groupById(this.base, group)
+  resolve = (path: string, theme: string = this.theme) => resolveRole(this.project, path, theme, this.roleMap)
+  resolveBase = (path: string, theme: string = this.theme) => {
+    try { return resolveRole(this.base, path, theme) } catch { return null }
+  }
+  dependents = (path: string, theme: string = this.theme) => dependentRoles(this.project, path, theme)
+  roleEdited = (path: string) => Boolean(this.patch.roles?.some(change => change.path === path))
+  groupedRoles = (special: boolean, filter: string) => groupRoles(this.roles, special, filter)
+
+  get scale() { return this.project.rules.find(rule => rule.id === SPECIAL)! }
+  scaleTarget = (template: string, theme: string): string => this.scale.lines[template][theme] ?? this.scale.lines[template]['*']
+  scaleEdited = (template: string) => Boolean(this.patch.scale?.some(change => change.template === template))
+
   /** Grayscale changes only what is shown, never a token value. */
-  previewColor = (value: string, path?: string) => {
+  previewColor = (value: string, path?: string | null) => {
     if (!this.grayscale) return value
     if (path && this.grayPalette?.[path]) return this.grayPalette[path]
     const color = HEX.test(value) ? colorSpaces[this.space].hex2color(value) : null
     return color ? colorSpaces[this.space].lch2color([color.l, 0, 0]).hex : value
   }
-  roleCss = (path: string, mode: Theme = this.theme) => {
-    const color = resolveRole(this.project, this.palette, path, mode)
-    return colorCss({ ...color, value: this.previewColor(color.value, color.ref.slice(PALETTE.length)) })
+  roleCss = (path: string, theme: string = this.theme) => {
+    const color = this.resolve(path, theme)
+    return colorCss({ value: this.previewColor(color.hex, color.palette), alpha: color.alpha })
   }
-  roleBinding = (role: Role, mode: Theme) => role.ref[mode] ?? role.ref.default
-  roleEdited = (path: string) => Boolean(this.assignments.roles[path])
-  groupedRoles = (special: boolean, filter: string) => groupRoles(this.project.roles, special, filter)
 
   beginEdit = () => { this.editGroup ??= `edit-${++this.editSequence}` }
   endEdit = () => { this.editGroup = null }
-  private commit(next: Partial<State>, merge = false) {
-    const state = { ...this.history.present, ...next }
+  /** Every state is checked as a Stylos draft before it enters history. */
+  private commit(next: Project, merge = false) {
     try {
-      exportChanges(this.snapshot, state.palette, state.coordinates, state.assignments)
-      this.history = recordHistory(this.history, state, merge ? this.editGroup : null)
-    } catch (error) { this.notice = (error as Error).message }
+      stylosChangesFromProject(this.snapshot, next)
+      this.history = recordHistory(this.history, next, merge ? this.editGroup : null)
+      return true
+    } catch (error) { this.notice = (error as Error).message; return false }
+  }
+  private attempt(build: () => Project, merge = false) {
+    try { return this.commit(build(), merge) } catch (error) { this.notice = (error as Error).message; return false }
   }
   undo = () => { this.endEdit(); this.history = undoHistory(this.history); this.notice = '' }
   redo = () => { this.endEdit(); this.history = redoHistory(this.history); this.notice = '' }
 
-  edit = (path: string, mode: Theme, value: string, merge = true) => {
-    const coordinates = { ...this.coordinates }
-    delete coordinates[coordinateKey(path, mode)]
-    this.commit({ palette: { ...this.palette, [path]: { ...this.palette[path], [mode]: value.toLowerCase() } }, coordinates }, merge)
+  edit = (path: string, theme: Theme, value: string, merge = true) => {
+    this.attempt(() => setColor(this.project, path, theme, value), merge)
   }
   editLch = (index: number, lch: LCH) => {
     const path = this.ramp[index]
     this.selection = path
-    this.commit({
-      palette: { ...this.palette, [path]: { ...this.palette[path], [this.theme]: colorSpaces[this.space].lch2color(lch).hex } },
-      coordinates: { ...this.coordinates, [coordinateKey(path, this.theme)]: { space: this.space, lch } },
-    }, true)
+    this.attempt(() => setColor(this.project, path, this.theme, colorSpaces[this.space].lch2color(lch).hex, { space: this.space, lch }), true)
   }
   makeDisplayable = () => {
     const count = this.outside.length
-    this.commit({ coordinates: Object.fromEntries(Object.entries(this.coordinates).filter(([key]) => {
-      const [mode, path] = key.split(':')
-      return mode !== this.theme || !this.outside.includes(path)
-    })) })
+    let next = this.project
+    for (const path of this.outside) next = setColor(next, path, this.theme, colorValue(next, path, this.theme)!)
+    this.commit(next)
     this.notice = `Made ${count} color${count === 1 ? '' : 's'} displayable in ${this.theme} mode.`
   }
   applyChannel = (channel: 'h' | 'l') => {
-    const { space, theme, palette, coordinates, selected } = this
-    const selectedColor = editorColor(palette, coordinates, selected, theme, space)
-    const targets = channel === 'h' ? this.ramp : Object.keys(palette).filter(path => path.split('/')[1] === selected.split('/')[1])
-    const next = structuredClone(palette)
-    const points = { ...coordinates }
+    const { space, theme, project, selected } = this
+    const selectedColor = editorColor(project, selected, theme, space)
+    const step = lastSegment(selected)
+    const targets = channel === 'h' ? this.ramp
+      : project.palette.groups.filter(group => group.kind === 'ramp').flatMap(group => group.members).filter(path => lastSegment(path) === step)
+    let next = project
     for (const path of targets) {
-      const color = editorColor(palette, coordinates, path, theme, space)
+      const color = editorColor(project, path, theme, space)
       const lch: LCH = [channel === 'l' ? selectedColor.l : color.l, color.c, channel === 'h' ? selectedColor.h : color.h]
-      points[coordinateKey(path, theme)] = { space, lch }
-      next[path][theme] = colorSpaces[space].lch2color(lch).hex
+      next = setColor(next, path, theme, colorSpaces[space].lch2color(lch).hex, { space, lch })
     }
-    this.commit({ palette: next, coordinates: points })
+    this.commit(next)
+  }
+  /** A ramp to copy from: the selected one, or the first if a loose group is selected. */
+  private sourceRamp() {
+    const selected = groupById(this.project, this.hue)
+    return selected?.kind === 'ramp' ? selected.id : this.project.palette.groups.find(group => group.kind === 'ramp')!.id
   }
   addRow = (name: string) => {
-    const fromHue = this.hue === 'mono' ? this.hues.find(group => group !== 'mono')! : this.hue
-    const palette = addHue(this.palette, name, fromHue)
-    const extra: Coordinates = {}
-    for (const path of rampPaths(this.palette, fromHue)) for (const mode of MODES) {
-      const point = this.coordinates[coordinateKey(path, mode)]
-      if (point) extra[coordinateKey(`${name}/${path.split('/')[1]}`, mode)] = structuredClone(point)
-    }
-    const first = `${name}/${rampPaths(this.palette, fromHue)[0].split('/')[1]}`
-    this.commit({ palette, coordinates: { ...this.coordinates, ...extra } })
-    this.selection = first
+    const from = this.sourceRamp()
+    if (this.attempt(() => addRamp(this.project, name, from))) this.selection = this.membersOf(name)[0]
   }
   addColumn = (step: string) => {
-    const { palette, coordinates, space } = this
-    const hue = this.hue === 'mono' ? this.hues.find(group => group !== 'mono') : this.hue
-    this.commit({ palette: addStep(palette, step, (group: string, mode: Theme) => interpolatedStep(palette, coordinates, group, step, mode, space)) })
-    this.selection = `${hue}/${step}`
+    const { project, space } = this
+    const hue = this.sourceRamp()
+    if (this.attempt(() => addStep(project, step, (group, key) => interpolatedStep(project, group, step, key, space)))) this.selection = `${hue}/${step}`
   }
   removeAddition = (path: string) => {
-    const [group, step] = path.split('/')
-    const newGroup = !Object.keys(this.snapshot.palette).some(key => key.startsWith(`${group}/`))
-    const remove = (key: string) => newGroup ? key.startsWith(`${group}/`) : key.split('/')[1] === step
-    const bound = [...Object.values(this.assignments.roles), ...Object.values(this.assignments.scale)].flatMap(modes => Object.values(modes) as string[])
-    if (bound.some(ref => remove(ref.slice(PALETTE.length)))) {
-      this.notice = `A reassigned role uses this ${newGroup ? 'row' : 'step'}. Assign the role elsewhere first.`
-      return
-    }
-    const palette = Object.fromEntries(Object.entries(this.palette).filter(([key]) => !remove(key)))
-    this.commit({ palette, coordinates: Object.fromEntries(Object.entries(this.coordinates).filter(([key]) => !remove(key.split(':')[1]))) })
-    this.selection = Object.keys(palette).find(key => key.startsWith(`${group}/`)) ?? Object.keys(palette)[0]
+    const group = groupOf(this.project, path)!.id
+    try {
+      const { project } = removeAddition(this.project, this.base, path)
+      if (this.commit(project)) this.selection = groupById(project, group)?.members[0] ?? project.palette.groups[0].members[0]
+    } catch (error) { this.notice = (error as Error).message }
   }
-  revert = (path: string, mode: Theme) => {
-    if (this.snapshot.palette[path]) this.edit(path, mode, this.snapshot.palette[path][mode], false)
-    else this.removeAddition(path)
+  revert = (path: string, theme: Theme) => {
+    if (!this.base.palette.colors[path]) return this.removeAddition(path)
+    this.attempt(() => revertColor(this.project, this.base, path, theme))
   }
 
-  assignRole = (path: string, mode: Theme, ref: string) => {
-    this.commit({ assignments: assignRole(this.snapshot, this.assignments, path, mode, ref) })
+  assignRole = (path: string, theme: Theme, target: string) => {
+    const binding: Binding = { palette: target }
+    this.attempt(() => assignRole(this.project, this.base, path, theme, binding))
   }
-  revertRole = (path: string, mode?: Theme) => {
-    const source = this.snapshot.roles.find(role => role.path === path)!
-    let assignments = this.assignments
-    for (const each of mode ? [mode] : MODES) assignments = assignRole(this.snapshot, assignments, path, each, this.roleBinding(source, each))
-    this.commit({ assignments })
+  revertRole = (path: string, theme?: Theme) => { this.attempt(() => revertRole(this.project, this.base, path, theme)) }
+  assignScale = (template: string, theme: Theme, target: string) => {
+    this.attempt(() => assignRuleLine(this.project, this.base, SPECIAL, template, theme, target))
   }
-  scaleRef = (template: string, mode: Theme) => scaleRef(this.snapshot, this.assignments, template, mode)
-  assignScale = (template: string, mode: Theme, ref: string) => {
-    this.commit({ assignments: assignScale(this.snapshot, this.assignments, template, mode, ref) })
-  }
-  revertScale = (template: string, mode?: Theme) => {
-    let assignments = this.assignments
-    for (const each of mode ? [mode] : MODES) assignments = assignScale(this.snapshot, assignments, template, each, scaleRef(this.snapshot, noAssignments(), template, each))
-    this.commit({ assignments })
-  }
+  revertScale = (template: string, theme?: Theme) => { this.attempt(() => revertRuleLine(this.project, this.base, SPECIAL, template, theme)) }
 
   reset = () => {
     if (this.recovery && !window.confirm('Discard the saved draft that could not be restored? Download it first if you need it.')) return
     this.endEdit()
-    this.commit({ palette: createDraft(this.snapshot), coordinates: {}, assignments: noAssignments() })
+    this.commit(this.base)
     this.recovery = ''
     this.notice = 'All changes reset in both themes. Undo restores the draft.'
     this.storageAvailable = true
   }
-  private replace(state: State) {
+  private replace(project: Project) {
     if (this.recovery && !window.confirm('Replace the saved draft that could not be restored?')) return false
     this.endEdit()
-    this.commit(state)
+    this.commit(project)
     this.recovery = ''
     this.storageAvailable = true
     return true
@@ -245,8 +253,8 @@ export class Editor {
       this.notice = 'Browser storage is unavailable. Save a draft file to keep your changes.'
     }
   }
-  openStep = (ref: string) => {
-    this.selection = ref.slice(PALETTE.length)
+  openStep = (path: string) => {
+    this.selection = path
     this.view = 'Palette'
   }
 }

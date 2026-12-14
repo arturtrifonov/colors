@@ -2,25 +2,24 @@
   // The authored special scale (FND-COLOR-14): one step per role and theme,
   // taken by every hue at once.
   import { ButtonIcon, DropdownItemDefault, Icon, Select } from '@stylos/ui'
-  import { MODES, rampPaths, resolveRole, scaleKeepsHue } from './model.mjs'
+  import { MODES, scaleKeepsHue } from './model.mjs'
   import type { Theme } from './model.mjs'
+  import { HUE, lastSegment, ruleHues } from './project.mjs'
   import { roleLabel } from './role-groups.mjs'
-  import { PALETTE } from './editor.svelte'
   import type { Editor } from './editor.svelte'
 
   let { editor }: { editor: Editor } = $props()
-  const HUE = '{hue}'
-  const scale = $derived(editor.snapshot.specialScale as { exclude: string[]; roles: Record<string, Record<string, string>> })
-  const templates = $derived(Object.keys(scale.roles))
-  const hues = $derived(editor.hues.filter(hue => !scale.exclude.includes(hue)))
-  const steps = $derived(rampPaths(editor.palette, hues[0]).map(path => path.split('/')[1]))
+  const scale = $derived(editor.scale)
+  const templates = $derived(Object.keys(scale.lines))
+  const hues = $derived(ruleHues(editor.project, scale))
+  const steps = $derived(editor.membersOf(hues[0]).map(lastSegment))
   const name = (template: string) => roleLabel(template.replace(`special/${HUE}`, '').replace('//', '/').replace(/\/$/, ''))
-  const hueOf = (ref: string) => ref.slice(PALETTE.length).split('/')[0]
-  const stepOf = (ref: string) => ref.slice(PALETTE.length).split('/')[1]
-  const assign = (template: string, mode: Theme, hue: string, step: string) => editor.assignScale(template, mode, `${PALETTE}${hue}/${step}`)
+  const hueOf = (target: string) => target.split('/').slice(0, -1).join('/')
+  const stepOf = (target: string) => lastSegment(target)
+  const assign = (template: string, mode: Theme, hue: string, step: string) => editor.assignScale(template, mode, `${hue}/${step}`)
   function sample(template: string, hue: string) {
     const path = template.replace(HUE, hue)
-    return { css: editor.roleCss(path), ...resolveRole(editor.project, editor.palette, path, editor.theme) }
+    return { css: editor.roleCss(path), ...editor.resolve(path) }
   }
 </script>
 
@@ -34,11 +33,11 @@
       <thead><tr><th scope="col">Role</th><th scope="col">Light step</th><th scope="col">Dark step</th><th scope="col">Every hue · {editor.theme}</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
         {#each templates as template (template)}
-          {@const edited = Boolean(editor.assignments.scale[template])}
+          {@const edited = editor.scaleEdited(template)}
           <tr class:edited>
             <th scope="row">{name(template)}</th>
             {#each MODES as mode (mode)}
-              {@const ref = editor.scaleRef(template, mode)}
+              {@const ref = editor.scaleTarget(template, mode)}
               <td>
                 <div class="scale-step">
                   {#if !scaleKeepsHue(template)}
@@ -62,7 +61,7 @@
               <div class="scale-hues">
                 {#each hues as hue (hue)}
                   {@const color = sample(template, hue)}
-                  <span class="scale-hue" style:background={color.css} title={`${hue} · ${color.ref.slice(PALETTE.length)} · ${color.value}`}></span>
+                  <span class="scale-hue" style:background={color.css} title={`${hue} · ${color.palette} · ${color.hex}`}></span>
                 {/each}
               </div>
             </td>

@@ -1,12 +1,11 @@
 <script lang="ts">
   import { Accordion, Button, TableCellHeading, TableCellText, TableRowBody, TableRowHead, TextArea } from '@stylos/ui'
-  import { PALETTE } from './editor.svelte'
   import type { Editor } from './editor.svelte'
 
   let { editor }: { editor: Editor } = $props()
   const patch = $derived(editor.patch)
-  const short = (ref: string) => ref.slice(PALETTE.length)
-  const points = $derived(Object.keys(editor.coordinates).length)
+  const short = (ref: string) => ref.slice('palette/'.length)
+  const points = $derived(editor.coordinateCount)
   const json = $derived(JSON.stringify(patch, null, 2))
 </script>
 

@@ -12,9 +12,9 @@
   let presentation = $state('context')
 
   const groups = $derived(editor.groupedRoles(special, filter))
-  const backgrounds = $derived(editor.project.roles.filter(role => role.path.startsWith('background/')))
+  const backgrounds = $derived(editor.roles.filter(role => role.path.startsWith('background/')))
   const ground = $derived(backgrounds.some(role => role.path === comparePath) ? comparePath : 'background/base')
-  const selectedRole = $derived(editor.project.roles.find(role => role.path === editor.selectedRolePath))
+  const selectedRole = $derived(editor.roles.find(role => role.path === editor.selectedRolePath))
   const count = (area: (typeof groups)[number]) => area.sections.reduce((total, section) => total + section.families.reduce((sum, family) => sum + family.roles.length, 0), 0)
 </script>
 
@@ -48,7 +48,7 @@
                   {#if family.name}<h4>{roleLabel(family.name)}</h4>{/if}
                   {#each family.roles as role (role.path)}
                     <RoleCard {editor} {role} comparePath={ground} swatches={presentation === 'swatches'} selected={!special && role.path === editor.selectedRolePath}
-                      onSelect={() => { if (special) editor.openStep(editor.roleBinding(role, editor.theme)); else editor.selectedRolePath = role.path }} />
+                      onSelect={() => { if (special) editor.openStep(editor.resolve(role.path).palette ?? editor.selected); else editor.selectedRolePath = role.path }} />
                   {/each}
                 </div>
               {/each}
