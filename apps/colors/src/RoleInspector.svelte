@@ -19,13 +19,17 @@
   const isText = $derived(kind === 'text')
   const description = $derived(editor.descriptionOf(role.path))
   const others = $derived(editor.roles.filter(item => item.path !== role.path).map(item => item.path))
-  // A mode chosen but not yet bound, by theme. The view keys the inspector by
-  // role, so another role starts afresh.
-  let chosen = $state<Record<string, Mode>>({})
-  let typed = $state<Record<string, string>>({})
+  // A mode chosen but not yet bound, and text typed but not yet a colour, by
+  // theme. Each holds only while the binding is the one it was set against:
+  // an undo, a revert or any edit elsewhere puts the inspector back on what
+  // the role is bound to. The view keys the inspector by role.
+  let chosen = $state<Record<string, { mode: Mode; against: string }>>({})
+  let typed = $state<Record<string, { text: string; against: string }>>({})
+  const current = (theme: string) => JSON.stringify(editor.bindingOf(role.path, theme))
+  const typedText = (theme: string) => typed[theme]?.against === current(theme) ? typed[theme].text : null
 
   function modeOf(theme: string): Mode {
-    if (chosen[theme]) return chosen[theme]
+    if (chosen[theme]?.against === current(theme)) return chosen[theme].mode
     const binding = editor.bindingOf(role.path, theme)
     return binding && 'role' in binding ? 'role' : binding && 'value' in binding ? 'value' : 'palette'
   }
@@ -35,10 +39,11 @@
     const ground = editor.resolve(comparePath, mode)
     return isText && color.alpha === 1 && ground.alpha === 1 ? wcagContrast(color.hex, ground.hex) : null
   }
+  const asHex = (text: string) => text.trim().startsWith('#') ? text.trim() : `#${text.trim()}`
   function setValue(theme: string, text: string) {
-    typed = { ...typed, [theme]: text }
-    const hex = text.trim().startsWith('#') ? text.trim() : `#${text.trim()}`
-    if (HEX.test(hex)) editor.bindRoleTo(role.path, theme, { value: hex.toLowerCase() })
+    const hex = asHex(text)
+    if (HEX.test(hex)) { editor.bindRoleTo(role.path, theme, { value: hex.toLowerCase() }); return }
+    typed = { ...typed, [theme]: { text, against: current(theme) } }
   }
   const kindLabel = (value: string) => value === NONE ? 'No kind' : value.charAt(0).toUpperCase() + value.slice(1)
 </script>
@@ -73,7 +78,7 @@
         {#if ratio !== null}<span class="contrast-ratio" title={`WCAG contrast against ${comparePath}; a ratio alone does not assess a component`}>{ratio.toFixed(2)}:1</span>{/if}
       </div>
       {#if general}
-        <Switcher size="extra small" accessibleName={`${theme.name}: bind to`} bind:value={() => how, next => { chosen = { ...chosen, [mode]: next as Mode } }}>
+        <Switcher size="extra small" accessibleName={`${theme.name}: bind to`} bind:value={() => how, next => { chosen = { ...chosen, [mode]: { mode: next as Mode, against: current(mode) } } }}>
           <SwitcherItem value="palette" labelText="Palette step" />
           <SwitcherItem value="role" labelText="Another role" />
           <SwitcherItem value="value" labelText="Own value" />
@@ -89,8 +94,8 @@
         </Select>
       {:else}
         <InputText size="small" labelText="Value" hasLabel={false} accessibleName={`${role.path} ${theme.name} value`} hasPlaceholder placeholderText="#rrggbb"
-          validation={typed[mode] && !HEX.test(typed[mode].trim().startsWith('#') ? typed[mode].trim() : `#${typed[mode].trim()}`) ? 'error' : 'off'}
-          bind:value={() => typed[mode] ?? (binding && 'value' in binding ? binding.value : color.hex), text => setValue(mode, text)} />
+          validation={typedText(mode) !== null ? 'error' : 'off'}
+          bind:value={() => typedText(mode) ?? (binding && 'value' in binding ? binding.value : color.hex), text => setValue(mode, text)} />
       {/if}
     </section>
   {/each}

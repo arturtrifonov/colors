@@ -17,6 +17,9 @@ test('Stylos reads in as a valid project with its special scale as a rule', () =
   assert.equal(stylos.palette.groups.filter(group => group.kind === 'ramp').length, 22)
   assert.equal(stylos.rules[0].id, SPECIAL)
   assert.equal(Object.keys(stylos.rules[0].lines).length, 11)
+  const roles = allRoles(stylos)
+  assert.deepEqual(['surface/bold/special/blue/default', 'text/special/blue', 'border/special/blue'].map(path => roles.get(path)?.kind), ['surface', 'text', 'border'],
+    'the special roles preview by the kind of their line, from its area')
   assert.equal(Object.keys(stylos.roles).length, snapshot.roles.filter(role => !role.generated).length)
 })
 
