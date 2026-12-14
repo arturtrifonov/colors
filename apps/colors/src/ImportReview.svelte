@@ -7,7 +7,7 @@
   import { readDocuments } from './import/read.mjs'
   import { buildProject, describeImport, failedImport, isTokenDocument } from './import/build.mjs'
   import type { ImportResult, Overrides } from './import/build.mjs'
-  import { colorValue } from './project.mjs'
+  import { KINDS, KIND_LABELS, colorValue } from './project.mjs'
   import type { Project, RoleKind } from './project.mjs'
   import { readJsonFiles } from './editor.svelte'
   import type { TokenInput } from './editor.svelte'
@@ -16,7 +16,6 @@
     inputs: TokenInput[]; onCreate: (project: Project, notice: string) => void; onClose: () => void
   } = $props()
 
-  const KINDS: RoleKind[] = ['surface', 'text', 'border', 'shadow']
   const NONE = 'none'
   const today = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
   let isOpen = $state(true)
@@ -83,7 +82,7 @@
     kinds = next
   }
   const groupKind = (paths: string[]) => paths.every(path => kindOf(path) === kindOf(paths[0])) ? kindOf(paths[0]) : ''
-  const kindLabel = (kind: string) => kind === NONE ? 'No kind' : kind === '' ? 'Mixed' : kind.charAt(0).toUpperCase() + kind.slice(1)
+  const kindLabel = (kind: string) => kind === NONE ? 'No kind' : kind === '' ? 'Mixed' : KIND_LABELS[kind as RoleKind] ?? kind
 
   function fileLabel(file: { collection: string | null; mode: string | null }) {
     const collection = file.collection ? collectionNames[file.collection]?.trim() || summary.collections.find(c => c.id === file.collection)?.name || file.collection : 'not read'
@@ -142,7 +141,7 @@
     <p class="import-lead">
       {#if project}
         {project.themes.length} theme(s), {Object.keys(project.palette.colors).length} colours, {Object.keys(project.roles).length + generated} roles.
-        {open ? `${open} question(s) open. Answering is optional: a role without a kind previews as a surface.` : 'Nothing left to settle.'}
+        {open ? `${open} question(s) open. Answering is optional: a role without a kind is shown as a button.` : 'Nothing left to settle.'}
       {:else}
         Nothing can be made of these files yet. Fix what is listed below — often by adding the export it asks for.
       {/if}
@@ -263,7 +262,7 @@
       {#if kindGroups.length}
         <section class="import-section" aria-labelledby="import-kinds">
           <h3 id="import-kinds" class="stylos-heading-h6">Preview kinds</h3>
-          <p class="import-note">Neither the scopes nor the names of these tell how they are used. A kind sets their preview and contrast checks.</p>
+          <p class="import-note">Neither the scopes nor the names of these tell how to show them: as a background, a button, text, a border or a shadow.</p>
           {#each kindGroups as [group, paths] (group)}
             <div class="import-kind-group">
               <div class="import-kind-row">

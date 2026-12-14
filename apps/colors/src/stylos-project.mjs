@@ -19,10 +19,15 @@ export const SPECIAL = 'special'
 const strip = (/** @type {string} */ ref) => ref.startsWith(PALETTE) ? ref.slice(PALETTE.length) : ref
 /** Stylos writes one shared reference as `default`; the project writes `*`. */
 const fromStylosRef = (/** @type {Record<string,string>} */ ref) => Object.fromEntries(Object.entries(ref).map(([mode, target]) => [mode === 'default' ? SHARED : mode, strip(target)]))
+/** A Stylos role is shown by its area: backgrounds as a background, surfaces as buttons. */
 const kindOf = (/** @type {string} */ path) => {
   const area = path.split('/')[0]
-  return area === 'text' || area === 'border' || area === 'shadow' ? area : 'surface'
+  return area === 'text' || area === 'border' || area === 'shadow' || area === 'background' ? area : 'surface'
 }
+
+/** The special scale's lines take their kind from their area, as Stylos roles do.
+ * @param {string[]} templates */
+const specialKinds = templates => Object.fromEntries(templates.map(template => [template, kindOf(template)]))
 
 /** Ramps in source order; `mono` and anything without a numbered step are loose.
  * @param {StylosPalette} palette */
@@ -83,7 +88,7 @@ export function projectFromStylosState(snapshot, palette, coordinates, assignmen
     themes: [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }],
     palette: { themed: true, groups: groupsOf(palette), colors },
     roles,
-    rules: [{ id: SPECIAL, type: 'hue-family', exclude: [...scale.exclude], lines }],
+    rules: [{ id: SPECIAL, type: 'hue-family', exclude: [...scale.exclude], lines, kinds: specialKinds(Object.keys(lines)) }],
     source: { kind: 'stylos', fingerprint: snapshot.fingerprint, version: snapshot.version },
   }
 }
@@ -110,7 +115,7 @@ export function stylosStateFromProject(snapshot, project) {
   const rules = project.rules.filter(item => item.id === SPECIAL)
   const scale = /** @type {{exclude:string[], roles:Record<string,Record<string,string>>}} */ (snapshot.specialScale)
   if (project.rules.length !== 1 || rules.length !== 1 || rules[0].type !== 'hue-family') throw new Error('A Stylos project has exactly its special scale as a rule.')
-  if (rules[0].kinds && Object.keys(rules[0].kinds).length) throw new Error('A Stylos draft records no kinds of special scale lines.')
+  if (JSON.stringify(rules[0].kinds ?? {}) !== JSON.stringify(specialKinds(Object.keys(rules[0].lines)))) throw new Error('A Stylos draft records no kinds of special scale lines: they follow their area.')
   if (JSON.stringify([...rules[0].exclude].sort()) !== JSON.stringify([...scale.exclude].sort())) throw new Error('A Stylos draft cannot change which hues the special scale excludes.')
   const templates = Object.keys(rules[0].lines)
   if (templates.length !== Object.keys(scale.roles).length || templates.some(template => !scale.roles[template])) throw new Error('A Stylos draft cannot add or remove special scale lines.')

@@ -49,7 +49,7 @@ Estimated on 2026-11-25 at 22–34 focused days.
 | 2 | Storage interface, browser and server projects, Stylos migration | 4–6 days | Built, 2026-12-14 (Stylos) |
 | 3 | DTCG and Figma-export reader: token files become a project | 2–3 days | Built, §3 |
 | 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Built, §4 |
-| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Next |
+| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Roles built, §5; projects next |
 | 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | |
 
 Waiting on the owner, outside the order: passkey sign-in and the signed-in
@@ -147,4 +147,48 @@ more files or removes one, and shows what stops the import above everything
 else; then the project and theme names, the collections, the palette's groups
 with their swatches and notes, the roles by area with the per-hue families, the
 preview-kind questions and the warnings.
+
+## 5. Step 5 — the interface for any project, 2026-12-14
+
+The owner agreed the scope in the implementation session; the decisions below
+were stated there before they were built. The step lands in two pull requests:
+roles first, then projects.
+
+1. **Stylos takes the general role tree and previews by kind.** It has no
+   layout of its own; what its view showed before — surfaces in rows of
+   Default, Hover, Active and Disabled, the special roles by hue — the general
+   tree gives it.
+2. **Adding and removing roles belong to this step**, with the empty project
+   that needs them. A Stylos draft refuses them, as its format records neither.
+3. **Restoring a revision makes it the draft**; history is not rewritten.
+4. **Renaming themes and collections in the editor is not in this step.**
+5. **A preview kind is how a colour is shown, not what the role means —
+   owner decision, 2026-12-15**, taken when the review showed Stylos's
+   backgrounds previewed as buttons. What a role is for, the system says;
+   Colors only chooses how to show its colour: as a background, a button (a
+   surface), text, a border or a shadow. `background` joins the kinds; the value
+   stays optional and `colors-project` stays version 1. The interface names the
+   kinds by how they are shown — Background, Button, Text, Border, Shadow.
+   Stylos's `background/*` roles and special lines are backgrounds; on import a
+   fill is a background when a segment of its path is `bg`, `background`,
+   `canvas` or `page`, or it may fill frames only, and a button otherwise.
+   Previews stand on the roles shown as backgrounds.
+
+### Roles of any project — built
+
+- **The role tree** (`role-groups.mjs`) groups by path: area, section, family.
+  A prefix every role shares is a namespace, not an area; a family whose roles
+  are all state words, two or more, is a row with a column per state, in one
+  order of states; words every family of a section starts with (Stylos's
+  `special/`) name none of them.
+- **Previews follow each role's kind**, Stylos's too; a role without one is a
+  button (a surface). A surface is written in the sample ink that contrasts more with it,
+  or the disabled ink on a disabled state. Outside Stylos the samples are the
+  first surface and text roles and, as the inverted ink, the text role furthest
+  in lightness from the first.
+- **The inspector** binds a role, per theme, to a palette step, another role or
+  its own value, sets its preview kind and shows its description. A binding
+  that closes a cycle is refused. Stylos roles keep the step picker alone.
+- **Every hue-family rule** is shown and edited in Families; rule lines are
+  addressed by rule, so a project may have several.
 

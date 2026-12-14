@@ -1,18 +1,18 @@
 <script lang="ts">
   import { wcagContrast } from './huetone/shared/color'
-  import { ROLE_STATES } from './role-groups.mjs'
   import type { Editor, RoleItem } from './editor.svelte'
 
-  let { editor, role, comparePath, swatches, selected = false, onSelect }: {
-    editor: Editor; role: RoleItem; comparePath: string; swatches: boolean; selected?: boolean; onSelect: () => void
+  let { editor, role, columns = null, comparePath, swatches, selected = false, onSelect }: {
+    editor: Editor; role: RoleItem; columns?: string[] | null; comparePath: string; swatches: boolean; selected?: boolean; onSelect: () => void
   } = $props()
   const theme = $derived(editor.theme)
   const color = $derived(editor.resolve(role.path, theme))
   const ground = $derived(editor.hasRole(comparePath) ? editor.resolve(comparePath, theme) : null)
   const target = $derived(color.palette ?? color.hex)
-  const area = $derived(editor.isStylos ? role.path.split('/')[0] : editor.kindOf(role.path) ?? 'surface')
+  // Every project previews a role by its kind; a role without one is a surface.
+  const area = $derived(editor.kindOf(role.path) ?? 'surface')
   const surface = $derived(area === 'surface')
-  const sampleInk = $derived(surface && role.path.endsWith('/disabled') ? editor.samples.disabled : surface && role.path.startsWith('surface/bold/') ? editor.samples.inverted : editor.samples.ink)
+  const sampleInk = $derived(surface ? editor.inkOn(role.path, theme) : editor.samples.ink)
   const source = $derived(color.palette ? editor.baseColorOf(color.palette, theme) : null)
   const changed = $derived(!source || color.hex !== source)
   const original = $derived(editor.resolveBase(role.path, theme))
@@ -23,7 +23,7 @@
 <button type="button" class="role-card" class:changed={changed || rebound} class:selected aria-pressed={selected}
   style:--preview={editor.roleCss(role.path)} style:--preview-bg={editor.roleCss(comparePath)}
   style:--sample-fill={editor.roleCss(editor.samples.fill, editor.theme, '#ffffff')} style:--sample-ink={editor.roleCss(sampleInk, editor.theme, '#000000')}
-  style:grid-column={surface ? ROLE_STATES.indexOf(role.path.split('/').at(-1)!) + 2 : undefined}
+  style:grid-column={columns ? columns.indexOf(role.path.split('/').at(-1)!) + 2 : undefined}
   onclick={onSelect} title={`${target} · ${role.path}`}>
   <div aria-hidden="true" class="role-preview {swatches ? 'swatch-preview' : `${area}-preview`}">
     {#if !swatches}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Accordion, DropdownItemDefault, InputSearch, Select, Switcher, SwitcherItem } from '@stylos/ui'
-  import { ROLE_STATES, roleLabel } from './role-groups.mjs'
+  import { roleLabel } from './role-groups.mjs'
   import RoleCard from './RoleCard.svelte'
   import RoleInspector from './RoleInspector.svelte'
   import SpecialScale from './SpecialScale.svelte'
@@ -18,7 +18,7 @@
   const count = (area: (typeof groups)[number]) => area.sections.reduce((total, section) => total + section.families.reduce((sum, family) => sum + family.roles.length, 0), 0)
 </script>
 
-{#if special}<SpecialScale {editor} />{/if}
+{#if special}{#each editor.rules as rule (rule.id)}<SpecialScale {editor} {rule} />{/each}{/if}
 
 <div class="roles-workspace" class:with-inspector={!special}>
   <section class="roles-panel">
@@ -29,7 +29,7 @@
         <SwitcherItem value="swatches" labelText="Swatches" />
       </Switcher>
       <div class="ground-field">
-        <Select size="small" labelText="Preview background" bind:value={comparePath} inputText={ground} maxHeight="280px">
+        <Select size="small" labelText="Preview background" bind:value={() => ground, path => { comparePath = path }} inputText={ground} maxHeight="280px">
           {#each backgrounds as role (role.path)}<DropdownItemDefault value={role.path} labelText={role.path} />{/each}
         </Select>
       </div>
@@ -40,14 +40,14 @@
           {#each area.sections as section (section.name)}
             <section class="role-section" aria-label={`${roleLabel(area.area)}${section.name ? ` / ${roleLabel(section.name)}` : ''}`}>
               {#if section.name}<h3>{roleLabel(section.name)}</h3>{/if}
-              {#if area.area === 'surface'}
-                <div class="state-headings" aria-hidden="true"><span></span>{#each ROLE_STATES as state (state)}<span>{roleLabel(state)}</span>{/each}</div>
+              {#if section.states.length}
+                <div class="state-headings" aria-hidden="true" style:--states={section.states.length}><span></span>{#each section.states as state (state)}<span>{roleLabel(state)}</span>{/each}</div>
               {/if}
               {#each section.families as family (family.name)}
-                <div class={area.area === 'surface' ? 'role-family' : 'role-grid'} role="group" aria-label={[area.area, section.name, family.name].filter(Boolean).map(roleLabel).join(' / ')}>
-                  {#if family.name}<h4>{roleLabel(family.name)}</h4>{/if}
+                <div class={family.states ? 'role-family' : 'role-grid'} style:--states={family.states?.length} role="group" aria-label={[area.area, section.name, family.name].filter(Boolean).map(roleLabel).join(' / ')}>
+                  {#if family.name || family.states}<h4>{roleLabel(family.name)}</h4>{/if}
                   {#each family.roles as role (role.path)}
-                    <RoleCard {editor} {role} comparePath={ground} swatches={presentation === 'swatches'} selected={!special && role.path === editor.selectedRolePath}
+                    <RoleCard {editor} {role} columns={family.states} comparePath={ground} swatches={presentation === 'swatches'} selected={!special && role.path === editor.selectedRolePath}
                       onSelect={() => { if (special) editor.openStep(editor.resolve(role.path).palette ?? editor.selected); else editor.selectedRolePath = role.path }} />
                   {/each}
                 </div>
@@ -60,5 +60,5 @@
       <p class="empty-state">No roles match “{filter}”.</p>
     {/each}
   </section>
-  {#if !special && selectedRole}<RoleInspector {editor} role={selectedRole} comparePath={ground} />{/if}
+  {#if !special && selectedRole}{#key selectedRole.path}<RoleInspector {editor} role={selectedRole} comparePath={ground} />{/key}{/if}
 </div>

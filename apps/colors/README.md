@@ -40,19 +40,28 @@ npm run check           # svelte-check
   their generated special roles immediately. New rows and steps can be removed
   without withdrawing source tokens. Huetone's OKLCH/CIELCH graphs and numeric controls edit the selected
   ramp. `mono` is displayed separately from numbered ramps.
-- Semantic and Special follow the token hierarchy: area, bold/subtle, family,
-  then Default / Hover / Active / Disabled in aligned columns. In context previews
-  use surfaces as tiles, backgrounds behind a tile, borders as borders, text as
-  text and shadows with their real opacity; Swatches shows the resolved colours.
+- Semantic and Special (Families outside Stylos) show the role tree of
+  `src/role-groups.mjs`, the same for every project: area, section and family
+  from the role's path, a prefix every role shares skipped as a namespace, and a
+  family whose roles are state words (default, hover, pressed, disabled…) as a
+  row with a column per state. In context previews follow each role's preview
+  kind — how its colour is shown, not what the role means: backgrounds behind a
+  tile, buttons (surfaces) as tiles written in whichever sample ink reads better
+  on them, borders as borders, text as text and shadows with their real
+  opacity; a role without a kind is shown as a button. Swatches shows the resolved colours.
   Contrast ratios compare the selected pair of opaque colours; they do not
   establish component or interface accessibility. Translucent pairs have no
   ratio until a compositing context is defined.
 - **Semantic roles are reassigned here.** Choosing a role opens its bindings for
-  both themes: pick a hue, then a step, separately for Light and Dark (FND-COLOR-05).
-  Any palette step qualifies, including new rows and steps. The role's opacity
-  stays as it is. A new step or row a reassigned role uses cannot be removed
-  until the role moves elsewhere.
-- **The special scale is set here.** Special opens with the eleven lines of
+  every theme: pick a hue, then a step, separately per theme (FND-COLOR-05).
+  Any palette step qualifies, including new rows and steps. Outside Stylos a
+  role may instead follow another role or keep its own value, and how it is
+  shown — Background, Button, Text, Border or Shadow — is set here; its description is shown. A binding that would close a
+  cycle is refused. The role's opacity stays as it is. A new step or row a
+  reassigned role uses cannot be removed until the role moves elsewhere. A
+  Stylos draft records palette steps only, so Stylos roles keep the step picker.
+- **Hue-family rules are set here**, every one a project has. Stylos has one,
+  its special scale. Special opens with the eleven lines of
   `tokens/_special.yaml`: one step per role and theme, followed by every hue at
   once, and a strip showing the result in all of them (FND-COLOR-14). A step must
   exist in every hue and a role keeps its own hue; only the disabled roles name
