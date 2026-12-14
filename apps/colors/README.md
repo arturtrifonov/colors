@@ -141,7 +141,10 @@ number of themes, a themed or shared palette, roles bound to colours, roles or
 values, and `hue-family` rules. `src/stylos-project.mjs` reads the Stylos snapshot
 and `stylos-color-changes` drafts into it and writes them back. The editor holds
 a project as its state; `src/session.mjs` has the edits that compare against the
-opened project. The interface still assumes two themes.
+opened project. `src/source.mjs` decides where a session's project comes from:
+Stylos, with its draft format, server workspace and Figma export, or any
+`colors-project` file opened with Open JSON, kept in this browser and saved whole.
+The interface follows the project's themes, however many there are.
 
 ## Import recognition (spike)
 

@@ -8,12 +8,12 @@
 
   let { editor, special }: { editor: Editor; special: boolean } = $props()
   let filter = $state('')
-  let comparePath = $state('background/base')
+  let comparePath = $state('')
   let presentation = $state('context')
 
   const groups = $derived(editor.groupedRoles(special, filter))
-  const backgrounds = $derived(editor.roles.filter(role => role.path.startsWith('background/')))
-  const ground = $derived(backgrounds.some(role => role.path === comparePath) ? comparePath : 'background/base')
+  const backgrounds = $derived(editor.grounds)
+  const ground = $derived(backgrounds.some(role => role.path === comparePath) ? comparePath : backgrounds.find(role => role.path === 'background/base')?.path ?? backgrounds[0]?.path ?? '')
   const selectedRole = $derived(editor.roles.find(role => role.path === editor.selectedRolePath))
   const count = (area: (typeof groups)[number]) => area.sections.reduce((total, section) => total + section.families.reduce((sum, family) => sum + family.roles.length, 0), 0)
 </script>

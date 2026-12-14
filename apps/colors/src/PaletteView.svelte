@@ -36,9 +36,9 @@
 </script>
 
 <div class="palette-workspace">
-  <section class="palette-panel" aria-label={`${theme} palette`}>
+  <section class="palette-panel" aria-label={`${editor.themeName(theme)} palette`}>
     <div class="panel-heading">
-      <h2 class="stylos-heading-h5">Palette <span>{theme}</span></h2>
+      <h2 class="stylos-heading-h5">Palette <span>{editor.project.palette.themed ? editor.themeName(theme) : 'all themes'}</span></h2>
       <div class="palette-actions">
         <Button variant="outline" tone="base" size="small" labelText="Add row" onclick={() => { adding = 'row'; newName = '' }} />
         <Button variant="outline" tone="base" size="small" labelText="Add step" onclick={() => { adding = 'step'; newName = '' }} />
@@ -75,7 +75,7 @@
         </div>
       {/each}
     </div>
-    <div class="panel-note"><span class="changed-dot"></span> Edited value <span>{editor.grayscale ? `Grayscale preview · ${editor.space.toUpperCase()} lightness` : 'Light and dark ramps are independent.'}</span></div>
+    <div class="panel-note"><span class="changed-dot"></span> Edited value <span>{editor.grayscale ? `Grayscale preview · ${editor.space.toUpperCase()} lightness` : editor.project.palette.themed ? 'Each theme has its own values.' : 'One palette serves every theme; an edit changes them all.'}</span></div>
   </section>
 
   <aside class="inspector" aria-label="Selected palette token">
@@ -87,7 +87,7 @@
       <CheckboxLabel size="small" labelText="Color gamut"
         bind:isChecked={() => editor.showColors ? 'true' : 'false', checked => { editor.showColors = checked === 'true' }} />
     </div>
-    <div class="panel-heading"><h2 class="stylos-heading-h5">{selected}</h2><span class="eyebrow">{theme}</span></div>
+    <div class="panel-heading"><h2 class="stylos-heading-h5">{selected}</h2><span class="eyebrow">{editor.project.palette.themed ? editor.themeName(theme) : 'all themes'}</span></div>
     <div class="color-comparison">
       <div style:background={editor.previewColor(sourceValue ?? 'var(--stylos-color-background-tertiary)')}><span>Source</span><code>{sourceValue ?? 'New token'}</code></div>
       <div style:background={editor.previewColor(editor.colorOf(selected, theme), selected)}><span>Draft</span><code>{editor.colorOf(selected, theme)}</code></div>

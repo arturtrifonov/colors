@@ -8,21 +8,21 @@
   } = $props()
   const theme = $derived(editor.theme)
   const color = $derived(editor.resolve(role.path, theme))
-  const ground = $derived(editor.resolve(comparePath, theme))
+  const ground = $derived(editor.hasRole(comparePath) ? editor.resolve(comparePath, theme) : null)
   const target = $derived(color.palette ?? color.hex)
-  const area = $derived(role.path.split('/')[0])
+  const area = $derived(editor.isStylos ? role.path.split('/')[0] : editor.kindOf(role.path) ?? 'surface')
   const surface = $derived(area === 'surface')
-  const sampleInk = $derived(surface && role.path.endsWith('/disabled') ? 'text/disabled' : surface && role.path.startsWith('surface/bold/') ? 'text/inverted' : 'text/base')
+  const sampleInk = $derived(surface && role.path.endsWith('/disabled') ? editor.samples.disabled : surface && role.path.startsWith('surface/bold/') ? editor.samples.inverted : editor.samples.ink)
   const source = $derived(color.palette ? editor.baseColorOf(color.palette, theme) : null)
   const changed = $derived(!source || color.hex !== source)
   const original = $derived(editor.resolveBase(role.path, theme))
   const rebound = $derived(!original || original.palette !== color.palette)
-  const ratio = $derived(area === 'text' && color.alpha === 1 && ground.alpha === 1 ? wcagContrast(color.hex, ground.hex) : null)
+  const ratio = $derived(area === 'text' && ground && color.alpha === 1 && ground.alpha === 1 ? wcagContrast(color.hex, ground.hex) : null)
 </script>
 
 <button type="button" class="role-card" class:changed={changed || rebound} class:selected aria-pressed={selected}
   style:--preview={editor.roleCss(role.path)} style:--preview-bg={editor.roleCss(comparePath)}
-  style:--sample-fill={editor.roleCss('surface/subtle/base/default')} style:--sample-ink={editor.roleCss(sampleInk)}
+  style:--sample-fill={editor.roleCss(editor.samples.fill, editor.theme, '#ffffff')} style:--sample-ink={editor.roleCss(sampleInk, editor.theme, '#000000')}
   style:grid-column={surface ? ROLE_STATES.indexOf(role.path.split('/').at(-1)!) + 2 : undefined}
   onclick={onSelect} title={`${target} · ${role.path}`}>
   <div aria-hidden="true" class="role-preview {swatches ? 'swatch-preview' : `${area}-preview`}">

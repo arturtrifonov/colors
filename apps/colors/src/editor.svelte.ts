@@ -1,42 +1,32 @@
 // One editing session: the project, the one it was opened as, its history and
-// what the screen is showing. The project is the state; Stylos's draft format
-// is read and written through stylos-project.mjs at the edges (storage, files,
-// the server and Figma) until step 2 of PLAN.md §4.4.
+// what the screen is showing. The project is the state; its source decides how
+// a draft is checked and kept — Stylos's draft format for Stylos, the project
+// itself for any other (source.ts).
 import { colorSpaces } from './huetone/shared/colorFuncs'
 import { spaceName } from './huetone/shared/types'
 import type { LCH } from './huetone/shared/types'
 import { colorCss } from './model.mjs'
-import type { ChangeSet, Snapshot, Theme } from './model.mjs'
-import { addRamp, addStep, allRoles, colorValue, groupById, lastSegment, resolveRole, setColor } from './project.mjs'
+import { FORMAT, addRamp, addStep, allRoles, colorValue, diffProjects, groupById, lastSegment, resolveRole, setColor } from './project.mjs'
 import type { Binding, Project } from './project.mjs'
 import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine } from './session.mjs'
-import { SPECIAL, projectFromSnapshot, projectFromStylosChanges, stylosChangesFromProject, stylosStateFromProject } from './stylos-project.mjs'
-import { coordinateOf, editorColor, interpolatedStep, outsideSrgb, validateProjections } from './editing'
-import { draftFromFigmaBundle } from './figma-bundle.mjs'
+import { stylosChangesFromProject, stylosStateFromProject } from './stylos-project.mjs'
+import type { Source } from './source.mjs'
+import { coordinateOf, editorColor, interpolatedStep, outsideSrgb } from './editing'
 import { createHistory, recordHistory, redoHistory, undoHistory } from './history.mjs'
 import { groupRoles } from './role-groups.mjs'
 
-const STORAGE = 'stylos.colors.draft.v1'
 export const HEX = /^#[0-9a-f]{6}$/i
 export type View = 'Palette' | 'Semantic' | 'Special' | 'Changes'
 export type RoleItem = { path: string; generated: string | null }
 
-/** A Stylos draft as a project; its LCH points must project to its HEX values. */
-function opened(snapshot: Snapshot, input: ChangeSet): Project {
-  const project = projectFromStylosChanges(snapshot, input)
-  const { palette, coordinates } = stylosStateFromProject(snapshot, project)
-  validateProjections(palette, coordinates)
-  return project
-}
-
-function restore(snapshot: Snapshot, base: Project) {
+function restore(source: Source) {
   let saved: string | null = null
   try {
-    saved = localStorage.getItem(STORAGE)
-    const project = saved ? opened(snapshot, JSON.parse(saved) as ChangeSet) : base
+    saved = localStorage.getItem(source.storageKey)
+    const project = saved ? source.restore(JSON.parse(saved)) : source.base
     return { project, problem: '', recovery: '' }
   } catch (error) {
-    return { project: base, problem: `Saved draft: ${(error as Error).message}`, recovery: saved ?? '' }
+    return { project: source.base, problem: `Saved draft: ${(error as Error).message}`, recovery: saved ?? '' }
   }
 }
 
@@ -51,10 +41,12 @@ export function download(name: string, content: string) {
 }
 
 export class Editor {
-  readonly snapshot: Snapshot
+  readonly source: Source
   readonly base: Project
+  /** Called when a file holds a whole other project: the app opens it as a new session. */
+  onProject: (project: Project) => void = () => {}
   history
-  theme = $state<Theme>('light')
+  theme = $state('')
   view = $state<View>('Palette')
   space = $state(spaceName.oklch)
   showColors = $state(true)
@@ -68,10 +60,11 @@ export class Editor {
   private editGroup: string | null = null
   private editSequence = 0
 
-  constructor(snapshot: Snapshot) {
-    this.snapshot = snapshot
-    this.base = projectFromSnapshot(snapshot)
-    const initial = restore(snapshot, this.base)
+  constructor(source: Source) {
+    this.source = source
+    this.base = source.base
+    this.theme = source.base.themes[0].id
+    const initial = restore(source)
     this.history = $state.raw(createHistory(initial.project, this.base))
     this.notice = initial.problem
     this.recovery = initial.recovery
@@ -80,17 +73,33 @@ export class Editor {
     this.selectedRolePath = Object.keys(this.base.roles)[0] ?? ''
   }
 
+  get snapshot() { return this.source.snapshot! }
+  get isStylos() { return this.source.kind === 'stylos' }
   project = $derived.by(() => this.history.present as Project)
-  /** The project as Stylos's draft: what storage, the server and the changes view read. */
-  patch = $derived.by(() => stylosChangesFromProject(this.snapshot, this.project))
-  /** The project in Stylos's editing shapes, for the Figma transfer formats. */
-  stylosState = $derived.by(() => stylosStateFromProject(this.snapshot, this.project))
+  themes = $derived(this.project.themes)
+  /** Stylos only: the project as Stylos's draft, for its server workspace. */
+  patch = $derived.by(() => this.isStylos ? stylosChangesFromProject(this.snapshot, this.project) : null)
+  /** Stylos only: the project in Stylos's editing shapes, for the Figma transfer formats. */
+  stylosState = $derived.by(() => this.isStylos ? stylosStateFromProject(this.snapshot, this.project) : null)
+  changes = $derived.by(() => diffProjects(this.base, this.project))
+  /** The app's own chrome follows the edited theme where it reads as dark. */
+  chromeTheme = $derived(/dark|night/i.test(`${this.theme} ${this.themes.find(item => item.id === this.theme)?.name ?? ''}`) ? 'dark' : 'light')
   private roleMap = $derived(allRoles(this.project))
   roles = $derived<RoleItem[]>([...this.roleMap].map(([path, role]) => ({ path, generated: role.generated })))
   hues = $derived(this.project.palette.groups.map(group => group.id))
   coordinateCount = $derived(Object.values(this.project.palette.colors).reduce((sum, color) => sum + Object.keys(color.coordinates ?? {}).length, 0))
-  editedCount = $derived(new Set([...this.patch.changes.map(change => `${change.mode}:${change.path.slice('palette/'.length)}`), ...Object.keys(this.patch.coordinates ?? {})]).size +
-    (this.patch.roles?.length ?? 0) + (this.patch.scale?.length ?? 0))
+  /** Edited values: a colour and its coordinate in one theme count once; group
+   * structure is implied by the colours added or removed. */
+  editedCount = $derived.by(() => {
+    const keys = new Set<string>()
+    for (const change of this.changes) {
+      if (change.type === 'color' || change.type === 'coordinate') keys.add(`color:${change.key}:${change.path}`)
+      else if (change.type === 'role') keys.add(`role:${change.path}:${change.theme}`)
+      else if (change.type === 'rule') keys.add(`rule:${change.rule}:${change.template}:${change.theme}`)
+      else if (change.type === 'property' && !(change.of === 'group' && change.property === 'members')) keys.add(`property:${change.of}:${change.id}:${change.property}`)
+    }
+    return keys.size
+  })
   outside = $derived(Object.keys(this.project.palette.colors).filter(path => outsideSrgb(this.project, path, this.theme)))
   selected = $derived(this.project.palette.colors[this.selection] ? this.selection : this.project.palette.groups[0].members[0])
   hue = $derived(groupOf(this.project, this.selected)?.id ?? '')
@@ -107,20 +116,45 @@ export class Editor {
   coordinateOf = (path: string, theme: string = this.theme) => coordinateOf(this.project, path, theme)
   colorChanged = (path: string, theme: string = this.theme) => this.colorOf(path, theme) !== this.baseColorOf(path, theme) ||
     JSON.stringify(this.coordinateOf(path, theme)) !== JSON.stringify(coordinateOf(this.base, path, theme))
-  groupOf = (path: string) => groupOf(this.project, path)?.id ?? ''
+  /** The id of a colour's group, or null; `''` is a valid id. */
+  groupOf = (path: string): string | null => groupOf(this.project, path)?.id ?? null
   membersOf = (group: string) => groupById(this.project, group)?.members ?? []
   isNewGroup = (group: string) => !groupById(this.base, group)
   resolve = (path: string, theme: string = this.theme) => resolveRole(this.project, path, theme, this.roleMap)
   resolveBase = (path: string, theme: string = this.theme) => {
     try { return resolveRole(this.base, path, theme) } catch { return null }
   }
+  /** A role's own binding in a theme, before following it. */
+  bindingOf = (path: string, theme: string = this.theme): Binding | null => {
+    const bindings = this.roleMap.get(path)?.bindings
+    return bindings?.[theme] ?? bindings?.['*'] ?? null
+  }
+  kindOf = (path: string) => this.roleMap.get(path)?.kind ?? null
+  hasRole = (path: string) => this.roleMap.has(path)
+  /** Roles a preview can stand on: Stylos's backgrounds, or a project's surfaces. */
+  grounds = $derived.by(() => {
+    const backgrounds = this.roles.filter(role => role.path.startsWith('background/'))
+    return backgrounds.length ? backgrounds : this.roles.filter(role => this.roleMap.get(role.path)?.kind === 'surface' && !role.generated)
+  })
+  /** The roles previews draw samples with; Stylos names first, then the first of a kind. */
+  samples = $derived.by(() => {
+    const pick = (names: string[], kind: string) => names.find(name => this.roleMap.has(name)) ??
+      [...this.roleMap].find(([, role]) => role.kind === kind && !role.generated)?.[0] ?? null
+    return {
+      fill: pick(['surface/subtle/base/default'], 'surface'),
+      ink: pick(['text/base'], 'text'),
+      inverted: pick(['text/inverted'], 'text'),
+      disabled: pick(['text/disabled'], 'text'),
+    }
+  })
   dependents = (path: string, theme: string = this.theme) => dependentRoles(this.project, path, theme)
-  roleEdited = (path: string) => Boolean(this.patch.roles?.some(change => change.path === path))
+  roleEdited = (path: string) => this.changes.some(change => change.type === 'role' && change.path === path)
   groupedRoles = (special: boolean, filter: string) => groupRoles(this.roles, special, filter)
 
-  get scale() { return this.project.rules.find(rule => rule.id === SPECIAL)! }
-  scaleTarget = (template: string, theme: string): string => this.scale.lines[template][theme] ?? this.scale.lines[template]['*']
-  scaleEdited = (template: string) => Boolean(this.patch.scale?.some(change => change.template === template))
+  /** The project's hue-family rule, shown as the Special view; Stylos's special scale. */
+  scale = $derived(this.project.rules.find(rule => rule.type === 'hue-family') ?? null)
+  scaleTarget = (template: string, theme: string): string => this.scale!.lines[template][theme] ?? this.scale!.lines[template]['*']
+  scaleEdited = (template: string) => this.changes.some(change => change.type === 'rule' && change.template === template)
 
   /** Grayscale changes only what is shown, never a token value. */
   previewColor = (value: string, path?: string | null) => {
@@ -129,17 +163,19 @@ export class Editor {
     const color = HEX.test(value) ? colorSpaces[this.space].hex2color(value) : null
     return color ? colorSpaces[this.space].lch2color([color.l, 0, 0]).hex : value
   }
-  roleCss = (path: string, theme: string = this.theme) => {
+  /** A role as CSS; an absent role falls back to the given value. */
+  roleCss = (path: string | null, theme: string = this.theme, fallback = 'transparent') => {
+    if (!path || !this.roleMap.has(path)) return fallback
     const color = this.resolve(path, theme)
     return colorCss({ value: this.previewColor(color.hex, color.palette), alpha: color.alpha })
   }
 
   beginEdit = () => { this.editGroup ??= `edit-${++this.editSequence}` }
   endEdit = () => { this.editGroup = null }
-  /** Every state is checked as a Stylos draft before it enters history. */
+  /** Every state is checked as its source's draft before it enters history. */
   private commit(next: Project, merge = false) {
     try {
-      stylosChangesFromProject(this.snapshot, next)
+      this.source.check(next)
       this.history = recordHistory(this.history, next, merge ? this.editGroup : null)
       return true
     } catch (error) { this.notice = (error as Error).message; return false }
@@ -150,7 +186,7 @@ export class Editor {
   undo = () => { this.endEdit(); this.history = undoHistory(this.history); this.notice = '' }
   redo = () => { this.endEdit(); this.history = redoHistory(this.history); this.notice = '' }
 
-  edit = (path: string, theme: Theme, value: string, merge = true) => {
+  edit = (path: string, theme: string, value: string, merge = true) => {
     this.attempt(() => setColor(this.project, path, theme, value), merge)
   }
   editLch = (index: number, lch: LCH) => {
@@ -163,7 +199,7 @@ export class Editor {
     let next = this.project
     for (const path of this.outside) next = setColor(next, path, this.theme, colorValue(next, path, this.theme)!)
     this.commit(next)
-    this.notice = `Made ${count} color${count === 1 ? '' : 's'} displayable in ${this.theme} mode.`
+    this.notice = `Made ${count} color${count === 1 ? '' : 's'} displayable in ${this.themeName(this.theme)}.`
   }
   applyChannel = (channel: 'h' | 'l') => {
     const { space, theme, project, selected } = this
@@ -200,27 +236,27 @@ export class Editor {
       if (this.commit(project)) this.selection = groupById(project, group)?.members[0] ?? project.palette.groups[0].members[0]
     } catch (error) { this.notice = (error as Error).message }
   }
-  revert = (path: string, theme: Theme) => {
+  revert = (path: string, theme: string) => {
     if (!this.base.palette.colors[path]) return this.removeAddition(path)
     this.attempt(() => revertColor(this.project, this.base, path, theme))
   }
 
-  assignRole = (path: string, theme: Theme, target: string) => {
+  assignRole = (path: string, theme: string, target: string) => {
     const binding: Binding = { palette: target }
     this.attempt(() => assignRole(this.project, this.base, path, theme, binding))
   }
-  revertRole = (path: string, theme?: Theme) => { this.attempt(() => revertRole(this.project, this.base, path, theme)) }
-  assignScale = (template: string, theme: Theme, target: string) => {
-    this.attempt(() => assignRuleLine(this.project, this.base, SPECIAL, template, theme, target))
+  revertRole = (path: string, theme?: string) => { this.attempt(() => revertRole(this.project, this.base, path, theme)) }
+  assignScale = (template: string, theme: string, target: string) => {
+    this.attempt(() => assignRuleLine(this.project, this.base, this.scale!.id, template, theme, target))
   }
-  revertScale = (template: string, theme?: Theme) => { this.attempt(() => revertRuleLine(this.project, this.base, SPECIAL, template, theme)) }
+  revertScale = (template: string, theme?: string) => { this.attempt(() => revertRuleLine(this.project, this.base, this.scale!.id, template, theme)) }
 
   reset = () => {
     if (this.recovery && !window.confirm('Discard the saved draft that could not be restored? Download it first if you need it.')) return
     this.endEdit()
     this.commit(this.base)
     this.recovery = ''
-    this.notice = 'All changes reset in both themes. Undo restores the draft.'
+    this.notice = 'All changes reset in every theme. Undo restores the draft.'
     this.storageAvailable = true
   }
   private replace(project: Project) {
@@ -231,23 +267,31 @@ export class Editor {
     this.storageAvailable = true
     return true
   }
-  openDraft = (input: ChangeSet) => this.replace(opened(this.snapshot, input))
-  openBundle = (input: unknown) => this.replace(opened(this.snapshot, draftFromFigmaBundle(this.snapshot, input)))
+  /** A draft or transfer in this source's formats; throws on anything else. */
+  openData = (data: unknown) => {
+    const project = this.source.open(data)
+    if (!project) throw new Error(this.isStylos ? 'This is not a supported Stylos color changes file.' : 'This is not a draft of this project.')
+    return this.replace(project)
+  }
+  openDraft = (input: unknown) => this.openData(input)
+  openBundle = (input: unknown) => this.openData(input)
   loadFile = async (file?: File) => {
     if (!file) return
     try {
-      if (file.size > 1024 * 1024) throw new Error('The changes file is too large (maximum 1 MB).')
+      if (file.size > 1024 * 1024) throw new Error('The file is too large (maximum 1 MB).')
       const data = JSON.parse(await file.text())
-      const done = data?.format === 'stylos-figma-colors' ? this.openBundle(data) : this.openDraft(data)
-      if (done) this.notice = 'Draft opened. Undo restores the previous draft.'
+      if (data?.format === FORMAT) { this.onProject(data); return }
+      if (this.openData(data)) this.notice = 'Draft opened. Undo restores the previous draft.'
     } catch (error) { this.notice = (error as Error).message }
   }
+  themeName = (id: string) => this.themes.find(theme => theme.id === id)?.name ?? id
+  draftFile = () => ({ name: this.source.draftName, content: JSON.stringify(this.source.file(this.project), null, 2) + '\n' })
   /** Never replace an unreadable or stale saved draft on startup. */
   persist() {
     if (!this.storageAvailable) return
     try {
-      if (this.editedCount) localStorage.setItem(STORAGE, JSON.stringify(this.patch))
-      else localStorage.removeItem(STORAGE)
+      if (this.editedCount || this.source.kind === 'project') localStorage.setItem(this.source.storageKey, JSON.stringify(this.source.serialize(this.project)))
+      else localStorage.removeItem(this.source.storageKey)
     } catch {
       this.storageAvailable = false
       this.notice = 'Browser storage is unavailable. Save a draft file to keep your changes.'

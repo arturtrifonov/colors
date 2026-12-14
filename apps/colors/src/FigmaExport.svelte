@@ -8,8 +8,8 @@
   let { editor, onClose }: { editor: Editor; onClose: () => void } = $props()
   const COLLECTIONS = ['palette.light', 'palette.dark', 'color', 'color.special']
   let isOpen = $state(true)
-  const files = $derived(createFigmaDtcgFiles(editor.snapshot, editor.stylosState.palette, editor.stylosState.coordinates, editor.stylosState.assignments))
-  const transfer = () => download('stylos-colors.plugin.json', JSON.stringify(createFigmaBundle(editor.snapshot, editor.stylosState.palette, editor.stylosState.coordinates, editor.stylosState.assignments), null, 2) + '\n')
+  const files = $derived(createFigmaDtcgFiles(editor.snapshot, editor.stylosState!.palette, editor.stylosState!.coordinates, editor.stylosState!.assignments))
+  const transfer = () => download('stylos-colors.plugin.json', JSON.stringify(createFigmaBundle(editor.snapshot, editor.stylosState!.palette, editor.stylosState!.coordinates, editor.stylosState!.assignments), null, 2) + '\n')
 </script>
 
 <Modal size="medium" headingText="Export for Figma" bind:isOpen closeAccessibleName="Close export" hasPrimaryButton={false} hasSecondaryButton={false} onclose={onClose}>

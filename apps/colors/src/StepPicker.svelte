@@ -2,15 +2,15 @@
   // Choose a palette step for one role in one theme: a hue, then a step of it.
   import { DropdownItemDefault, Select } from '@stylos/ui'
   import { wcagContrast } from './huetone/shared/color'
-  import type { Theme } from './model.mjs'
   import { lastSegment } from './project.mjs'
   import type { Editor } from './editor.svelte'
 
   let { editor, theme, value, label, onChange }: {
-    editor: Editor; theme: Theme; value: string; label: string; onChange: (ref: string) => void
+    editor: Editor; theme: string; value: string; label: string; onChange: (ref: string) => void
   } = $props()
+  // A role that follows another role or keeps its own value has no step yet.
   const path = $derived(value)
-  const hue = $derived(editor.groupOf(path))
+  const hue = $derived(editor.groupOf(path) ?? editor.project.palette.groups[0].id)
   const paths = $derived(editor.membersOf(hue))
 
   // A new hue keeps the step where it can, so changing hue keeps the tone.
