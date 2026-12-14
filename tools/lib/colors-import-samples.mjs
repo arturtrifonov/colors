@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { forceIntoGamut, srgb2hex, xyz2rgb } from '../../apps/colors/src/huetone/shared/colorFuncs/utils.mjs'
 import { oklch } from '../../apps/colors/src/huetone/shared/colorFuncs/colorModels.mjs'
 import { createFigmaDtcgFiles } from '../../apps/colors/src/figma-dtcg.mjs'
-import { buildColorsSnapshot } from '../build-colors-data.mjs'
+import { stylosSnapshot } from '../stylos-snapshot.mjs'
 
 const hexOf = (l, c, h) => srgb2hex(forceIntoGamut([l, c, h], lch => xyz2rgb(oklch.lch2xyz(lch))))
 const value = (hex, alpha = 1) => ({ colorSpace: 'srgb', components: [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), alpha, hex })
@@ -168,7 +168,7 @@ function libraryConsumer() {
 
 function stylos() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-  const snapshot = buildColorsSnapshot(root)
+  const snapshot = stylosSnapshot()
   return createFigmaDtcgFiles(snapshot, snapshot.palette).map(file => ({ name: file.name, document: file.document }))
 }
 

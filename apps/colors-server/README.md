@@ -68,7 +68,7 @@ logout ends Colors' session; it does not sign the user out of Heuristica or
 Pocket ID. A fresh canonical source requires review of older stored drafts.
 
 ```sh
-npm run colors:server:build
+npm run server:build
 node tools/colors-server.test.mjs
 ```
 

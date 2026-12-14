@@ -1,0 +1,10 @@
+node_modules/
+build/
+apps/colors/dist/
+apps/colors-server/dist/
+apps/colors-server/.env
+apps/colors-server/data/
+deploy/colors/.env
+apps/colors/public/
+.DS_Store
+*.log

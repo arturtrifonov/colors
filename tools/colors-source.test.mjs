@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildColorsSnapshot } from './build-colors-data.mjs'
+import { stylosSnapshot } from './stylos-snapshot.mjs'
 import { STYLOS_STORAGE, projectSource, stylosSource } from '../apps/colors/src/source.mjs'
 import { createBrowserStore, memoryKeyValue } from '../apps/colors/src/storage.mjs'
 import { setColor } from '../apps/colors/src/project.mjs'
 import { exportChanges, createDraft } from '../apps/colors/src/model.mjs'
 
-const snapshot = buildColorsSnapshot(new URL('../', import.meta.url).pathname)
+const snapshot = stylosSnapshot()
 /** Browser storage for the Stylos draft, which Node does not have. */
 const local = new Map()
 globalThis.localStorage = /** @type {Storage} */ ({

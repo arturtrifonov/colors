@@ -1,0 +1,39 @@
+{
+  "name": "colors",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Colors — a colour-system editor. Stylos is one of its projects.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arturtrifonov/colors"
+  },
+  "type": "module",
+  "workspaces": [
+    "apps/colors",
+    "apps/colors-server"
+  ],
+  "scripts": {
+    "postinstall": "git config core.hooksPath .githooks || true",
+    "stylos:fetch": "node tools/stylos-snapshot.mjs",
+    "stylos:pinned": "node tools/stylos-snapshot.mjs --pinned",
+    "stylos:pin": "node tools/stylos-snapshot.mjs --pin",
+    "dev": "npm run stylos:fetch && npm run dev -w stylos-colors",
+    "dev:offline": "npm run stylos:pinned && npm run dev -w stylos-colors",
+    "build": "npm run stylos:fetch && npm run build -w stylos-colors",
+    "check": "npm run check -w stylos-colors",
+    "server:build": "npm run build -w stylos-colors-server",
+    "host:package": "node tools/package-colors-host.mjs",
+    "figma:check": "tsc -p apps/figma-tokens/tsconfig.json",
+    "figma:preview": "node tools/preview-figma-tokens.mjs",
+    "import:report": "node tools/colors-import-report.mjs",
+    "test": "node --test 'tools/**/*.test.mjs'"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.142.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}

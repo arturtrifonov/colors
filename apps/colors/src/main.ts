@@ -23,7 +23,7 @@ const root = document.getElementById('root')!
 function loadError(message: string) {
   const main = document.createElement('main')
   main.className = 'load-error'
-  for (const [tag, text] of [['h1', 'Colors could not be loaded'], ['p', message], ['p', 'Run npm run colors from the Stylos repository.']]) {
+  for (const [tag, text] of [['h1', 'Colors could not be loaded'], ['p', message], ['p', 'Run npm run dev from the Colors repository.']]) {
     const element = document.createElement(tag)
     element.textContent = text
     main.append(element)

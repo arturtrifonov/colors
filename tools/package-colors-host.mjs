@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = path.join(root, 'apps/colors/dist');
 if (!existsSync(path.join(source, 'stylos-colors.figma.json'))) {
-  throw new Error('Run npm run colors:build before packaging the host.');
+  throw new Error('Run npm run build before packaging the host.');
 }
 const server = path.join(root, 'apps/colors-server/dist/server.mjs');
-if (!existsSync(server)) throw new Error('Run npm run colors:server:build before packaging the host.');
+if (!existsSync(server)) throw new Error('Run npm run server:build before packaging the host.');
 const destination = path.join(root, 'build/colors-host');
 rmSync(destination, { recursive: true, force: true });
 mkdirSync(destination, { recursive: true });
