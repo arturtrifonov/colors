@@ -1,4 +1,4 @@
-// The general Colors project (PLAN.md §4.4, step 1). A project is a complete
+// The general Colors project (PLAN.md §2, step 1). A project is a complete
 // document: themes, a palette, roles and rules. It assumes nothing about
 // Stylos — two themes, `hue/step` paths, a `mono` group and the special scale
 // are one project's content, read in by stylos-project.mjs.
@@ -14,8 +14,9 @@
 /** @typedef {{bindings:Record<string,Binding>, opacity?:Record<string,number>, kind?:RoleKind|null, description?:string}} Role */
 /** Lines of roles repeated for every hue group. A target is a palette path in
  * which `{hue}` stands for the group, or a fixed path. Bindings and rule targets
- * keyed `*` apply to every theme that has none of its own.
- * @typedef {{id:string, type:'hue-family', exclude:string[], lines:Record<string,Record<string,string>>}} Rule */
+ * keyed `*` apply to every theme that has none of its own. A line may name the
+ * preview kind its roles take, by template.
+ * @typedef {{id:string, type:'hue-family', exclude:string[], lines:Record<string,Record<string,string>>, kinds?:Record<string,RoleKind>}} Rule */
 /** @typedef {{themed:boolean, groups:Group[], colors:Record<string,Color>}} Palette */
 /** @typedef {{format:'colors-project', version:1, name:string, themes:Theme[], palette:Palette, roles:Record<string,Role>, rules:Rule[], source?:Record<string,unknown>}} Project */
 /** @typedef {{path:string, hex:string, alpha:number, palette:string|null, via:string[], generated:string|null}} Resolved */
@@ -56,6 +57,7 @@ export function generatedRoles(project) {
     for (const hue of ruleHues(project, rule)) for (const [template, targets] of Object.entries(rule.lines)) {
       roles.set(template.replaceAll(HUE, hue), {
         bindings: Object.fromEntries(Object.entries(targets).map(([theme, target]) => [theme, { palette: target.replaceAll(HUE, hue) }])),
+        ...(rule.kinds?.[template] ? { kind: rule.kinds[template] } : {}),
         generated: rule.id,
       })
     }
@@ -144,6 +146,10 @@ export function validateProject(project) {
   }
   for (const rule of project.rules) {
     if (rule.type !== 'hue-family') { errors.push(`Rule ${rule.id} has an unknown type.`); continue }
+    for (const [template, kind] of Object.entries(rule.kinds ?? {})) {
+      if (!own(rule.lines, template)) errors.push(`${rule.id}: ${template} has a kind but is not a line.`)
+      if (!KINDS.includes(kind)) errors.push(`${rule.id}: ${template} has an unknown kind.`)
+    }
     for (const [template, targets] of Object.entries(rule.lines)) {
       if (!template.includes(HUE)) errors.push(`${rule.id}: ${template} does not name {hue}.`)
       for (const theme of themes) if (!targets[theme] && !targets[SHARED]) errors.push(`${rule.id}: ${template} has no target in ${theme}.`)

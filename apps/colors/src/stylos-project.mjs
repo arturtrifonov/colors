@@ -1,4 +1,4 @@
-// Stylos as a Colors project (PLAN.md §4.4, step 1). Translates the canonical
+// Stylos as a Colors project (PLAN.md §2, step 1). Translates the canonical
 // snapshot and the `stylos-color-changes` draft format to and from the general
 // project, so the server, `colors:review` and the Figma plugin keep their
 // formats until storage changes in step 2. Stylos's own invariants — two
@@ -110,6 +110,7 @@ export function stylosStateFromProject(snapshot, project) {
   const rules = project.rules.filter(item => item.id === SPECIAL)
   const scale = /** @type {{exclude:string[], roles:Record<string,Record<string,string>>}} */ (snapshot.specialScale)
   if (project.rules.length !== 1 || rules.length !== 1 || rules[0].type !== 'hue-family') throw new Error('A Stylos project has exactly its special scale as a rule.')
+  if (rules[0].kinds && Object.keys(rules[0].kinds).length) throw new Error('A Stylos draft records no kinds of special scale lines.')
   if (JSON.stringify([...rules[0].exclude].sort()) !== JSON.stringify([...scale.exclude].sort())) throw new Error('A Stylos draft cannot change which hues the special scale excludes.')
   const templates = Object.keys(rules[0].lines)
   if (templates.length !== Object.keys(scale.roles).length || templates.some(template => !scale.roles[template])) throw new Error('A Stylos draft cannot add or remove special scale lines.')

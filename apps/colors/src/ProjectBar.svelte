@@ -1,6 +1,6 @@
 <script lang="ts">
   // Which project is open, and what can be done to it as a whole. The list of
-  // projects proper is step 5 of PLAN.md §4.4; this is the least that lets
+  // projects proper is step 5 of PLAN.md §2; this is the least that lets
   // several projects be kept, switched, and — signed in — kept on the server.
   import { Button, DropdownItemDefault, Link, Select } from '@stylos/ui'
   import type { Editor } from './editor.svelte'

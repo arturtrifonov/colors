@@ -1,0 +1,114 @@
+# Colors — plan
+
+What Colors is to become, the decisions that shape it, and the order of the
+work. Decisions are the owner's (`CLAUDE.md`); each is recorded here in the pull
+request that builds on it.
+
+Colors was planned and its first two steps were built in the Stylos repository.
+That record — the owner's direction from 2026-10-23, the spike, the slices of
+steps 1 and 2 and how the move was made — stays in Stylos's
+[`PLAN.md` §4.4](https://github.com/arturtrifonov/stylos/blob/master/PLAN.md),
+as it was taken. From step 3 the plan is kept here.
+
+## 1. Standalone Colors — owner decision, 2026-11-25
+
+Colors is a standalone colour-system editor. Stylos is one project in it, not
+the shape of the tool.
+
+1. **Colors owns its data.** A project's palette, roles and coordinates live in
+   Colors and leave it by export. Figma is not the source of truth and is not
+   synchronised with; it is one export target and one import source. For Stylos
+   the repository path is unchanged: Stylos's `tokens/` still comes from Figma
+   through its `tokens:import`.
+2. **Structure is inferred on import, not configured by hand.** A project is
+   created from what already exists: Figma's native variable export first (DTCG
+   documents, one per collection and mode), other DTCG producers and CSS custom
+   properties later. The person sees what was recognised and corrects only the
+   exceptions. LCH coordinates are derived from the imported HEX and then kept
+   by the project.
+3. **The model is general.** Any number of themes, any path depth, roles with
+   alpha, coordinates, and optional project rules. Stylos's special scale and its
+   checks are rules of the Stylos project, not of the tool.
+4. **Projects.** One editor keeps several colour systems. A project is a full
+   document with its own revisions, created by import, from a project file,
+   empty, or as a duplicate. Each project has its own published address for the
+   plugin.
+5. **Storage is a pluggable layer, and the hosted server is the owner's only.**
+   The editor reaches projects through one interface. The browser (IndexedDB,
+   with file exchange) is how anyone else uses the tool; the owner's server sits
+   behind the owner-only Pocket ID sign-in. Later, on demand: a self-hostable
+   server, a remote host by URL and token, a local folder, a GitHub repository.
+
+## 2. Work order
+
+Estimated on 2026-11-25 at 22–34 focused days.
+
+| Step | Scope | Estimate | State |
+| --- | --- | ---: | --- |
+| 1 | General project model; the editor on it; Stylos through an adapter | 4–6 days | Built, 2026-12-14 (Stylos) |
+| 2 | Storage interface, browser and server projects, Stylos migration | 4–6 days | Built, 2026-12-14 (Stylos) |
+| 3 | DTCG and Figma-export reader: token files become a project | 2–3 days | Built, §3 |
+| 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Next |
+| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | |
+| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | |
+
+Waiting on the owner, outside the order: passkey sign-in and the signed-in
+editor on the live host, and Apply/Undo in the Figma plugin's panel.
+
+## 3. Step 3 — token files become a project, 2026-12-14
+
+The owner agreed the scope in the implementation session; the decisions below
+were stated there before they were built.
+
+1. **The plan moves here.** This file carries the decisions and the order from
+   step 3 on; Stylos's §4.4 is the record up to the move.
+2. **One import, two outcomes.** `src/import/build.mjs` turns read token files
+   into a `colors-project` document. Errors stop it and nothing is made: a
+   reference that does not resolve, a collection the roles need and the import
+   lacks (said once, with the roles counted), a colour outside sRGB, files with
+   no palette colour at all, which the editor could not open. Questions do
+   not: the project is made and the questions are listed — an unnamed collection
+   (Figma names export files after modes) and roles whose preview kind neither
+   scopes nor names tell. The review of step 4 is where they are answered.
+3. **Themes are modes.** The themes are the modes of the role collection with
+   the most of them, or of the palette collection when there are no roles. Words
+   every mode name shares are not the theme: `color.light` is Light, `Dark Mode`
+   is Dark. Plain DTCG without modes is one theme, Default.
+4. **A palette is themed only when the themes read different values.** It is
+   themed when the themes reach different palette files (parallel collections
+   or modes of one), and shared, keyed `*`, when they all reach one. A prefix
+   every colour of a collection shares is a namespace, not a group, and is not
+   kept in paths: `colors/blue/500` is `blue/500`, so a ramp's id is its hue.
+   A collection that holds both literals and references — one DTCG file with
+   primitives and the roles that use them — gives the palette its literals that
+   are in a ramp or referred to; its other literals stay roles with their own
+   value.
+5. **Roles keep one step of each reference.** A role binds to a palette colour,
+   to another role, or to its own value, as the export does; a binding the same
+   in every theme is stored once, under `*`. A role whose reference lands in
+   another theme's palette keeps that colour as its own value, with a warning.
+   Opacity, preview kind (scopes first, then names) and descriptions are kept.
+6. **A per-hue family becomes a rule only when it gives every role back.** Roles
+   repeated for every hue with one step per theme, or one fixed colour, become a
+   `hue-family` rule and are no longer stored, when none carries a description
+   or opacity and they share one preview kind; lines covering the same hues are
+   one rule. Otherwise they stay roles.
+
+   **A rule line keeps its preview kind — owner decision, 2026-12-14**, on the
+   review's finding that folding dropped the kinds: a `hue-family` rule may
+   carry `kinds`, a preview kind by line template, and the roles a line makes
+   take it. The field is optional and `colors-project` stays version 1. A
+   Stylos draft records no such kinds and refuses them.
+7. **The import is recorded.** `project.source` keeps the format, each theme's
+   mode and the collections as read, for the general export of step 6.
+   Coordinates are not stored on import: the editor derives them from HEX, and
+   keeps the ones an edit makes.
+8. **The editor's door is Open JSON.** It takes several files at once. One
+   project file or draft opens as before; token files are imported together as
+   a new project in this browser, named after the day. What is still to settle
+   is said in the notice until step 4 gives it a screen.
+
+A Stylos export, written by Colors' own Figma export and imported, is the
+project the Stylos adapter makes: the same palette, groups and special-scale
+rule, and every role on the same colour, opacity and step in both themes. Its
+backdrop reads as a surface, as its Figma scopes say.

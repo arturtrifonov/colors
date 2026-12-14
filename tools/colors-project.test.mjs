@@ -103,6 +103,7 @@ test('a Stylos draft refuses what it cannot record instead of dropping it', () =
     [p => { p.roles['text/base'].description = 'Body text.' }, /descriptions or kinds/],
     [p => { p.roles['text/base'].kind = 'surface' }, /descriptions or kinds/],
     [p => { p.palette.colors['slate/50'].description = 'Page.' }, /colour descriptions/],
+    [p => { p.rules[0].kinds = { 'text/special/{hue}': 'text' } }, /kinds of special scale lines/],
   ]
   for (const [change, message] of cases) assert.throws(() => stylosChangesFromProject(snapshot, edit(change)), message)
 
@@ -174,6 +175,12 @@ test('a general project reports what is broken and warns on what is only unusual
   const cycle = sharedProject()
   cycle.roles['fg/default'].bindings.day = { role: 'fg/link' }
   assert(validateProject(cycle).errors.some(error => error.includes('alias cycle')))
+  const kinds = structuredClone(stylos)
+  kinds.rules[0].kinds = { 'text/special/{hue}': 'text', 'nowhere/{hue}': 'border' }
+  assert.equal(allRoles(kinds).get('text/special/blue').kind, 'text', 'the kind of a line reaches the roles it makes')
+  assert(validateProject(kinds).errors.some(error => error.includes('nowhere/{hue} has a kind but is not a line')))
+  kinds.rules[0].kinds = { 'text/special/{hue}': 'ink' }
+  assert(validateProject(kinds).errors.some(error => error.includes('unknown kind')))
   assert.throws(() => removeColors(sharedProject(), ['gray/3']), /Still in use/)
   assert.deepEqual(validateProject(removeColors(sharedProject(), ['blue/3'])).errors, [])
 })

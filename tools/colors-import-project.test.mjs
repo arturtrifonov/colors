@@ -1,0 +1,144 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { allRoles, ruleHues, resolveRole, validateProject } from '../apps/colors/src/project.mjs'
+import { importProject, themesOf } from '../apps/colors/src/import/build.mjs'
+import { projectFromSnapshot } from '../apps/colors/src/stylos-project.mjs'
+import { stylosSnapshot } from './stylos-snapshot.mjs'
+import { SAMPLES } from './lib/colors-import-samples.mjs'
+
+const imported = name => importProject(SAMPLES[name]())
+const valid = project => assert.deepEqual(validateProject(project).errors, [])
+
+test('Stylos, written as a Figma export and imported, is the project the Stylos adapter makes', () => {
+  const expected = projectFromSnapshot(stylosSnapshot())
+  const { project, errors, questions } = imported('stylos')
+  assert.deepEqual(errors, [])
+  assert.deepEqual(questions, [], 'a Stylos export leaves nothing to ask')
+  valid(project)
+  assert.deepEqual(project.themes, expected.themes)
+  assert.equal(project.palette.themed, true)
+  assert.deepEqual(project.palette.colors, expected.palette.colors)
+  const groups = list => Object.fromEntries(list.map(group => [group.id, [group.kind, group.members]]))
+  assert.deepEqual(groups(project.palette.groups), groups(expected.palette.groups))
+
+  // Every role, authored or made by the special scale, lands on the same
+  // colour, opacity and step in both themes.
+  const ours = allRoles(project), theirs = allRoles(expected)
+  assert.deepEqual([...ours.keys()].sort(), [...theirs.keys()].sort())
+  for (const path of theirs.keys()) for (const theme of ['light', 'dark']) {
+    const a = resolveRole(project, path, theme, ours), b = resolveRole(expected, path, theme, theirs)
+    assert.deepEqual([a.hex, a.alpha, a.palette], [b.hex, b.alpha, b.palette], `${path} (${theme})`)
+  }
+  assert.equal(project.rules.length, 1)
+  const [rule] = project.rules
+  assert.equal(rule.id, 'special')
+  assert.deepEqual(rule.lines, expected.rules[0].lines)
+  assert.deepEqual(ruleHues(project, rule), ruleHues(expected, expected.rules[0]))
+  // Kinds come from the scopes the export gives. Stylos scopes its backdrop as
+  // a fill (it fills frames), where its adapter names kinds by area; the
+  // special scale's lines keep theirs in the rule.
+  for (const [path, role] of Object.entries(project.roles)) assert.equal(role.kind, path === 'shadow/backdrop' ? 'surface' : expected.roles[path].kind, path)
+  assert.equal(ours.get('text/special/blue').kind, 'text')
+  assert.equal(ours.get('border/special/blue').kind, 'border')
+})
+
+test('one palette for every theme: a shared palette, themes only in the roles', () => {
+  const { project, errors, questions } = imported('shared-primitives')
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.equal(project.palette.themed, false)
+  assert.deepEqual(project.themes.map(theme => theme.name), ['Light', 'Dark'])
+  assert.equal(project.palette.colors['blue/500'].values['*'] !== undefined, true, 'the colors/ namespace is not a group')
+  assert.deepEqual(project.palette.groups.find(group => group.kind === 'loose').members.sort(), ['black', 'white'])
+  assert.deepEqual(project.roles['bg/canvas'].bindings, { light: { palette: 'white' }, dark: { palette: 'slate/950' } })
+  assert.deepEqual(questions.map(q => q.type), ['collection-name', 'kind'], 'an unnamed collection and unknown kinds are asked, not guessed')
+  assert.equal(questions[1].roles.length, 8)
+})
+
+test('tonal palettes: steps in their own order, a variant ramp, a per-hue family as a rule', () => {
+  const { project, errors } = imported('tonal')
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.equal(project.palette.groups.find(group => group.id === 'neutral-variant').variantOf, 'neutral')
+  const [rule] = project.rules
+  assert.deepEqual(rule.lines['sys/color/{hue}'], { light: '{hue}/40', dark: '{hue}/80' })
+  assert.deepEqual(rule.exclude.sort(), ['neutral', 'neutral-variant'])
+  assert(!project.roles['sys/color/primary'], 'a role the rule gives back is not stored')
+  assert.equal(resolveRole(project, 'sys/color/primary', 'dark').palette, 'primary/80')
+})
+
+test('themes as modes of one palette collection, alpha ramps kept as alpha', () => {
+  const { project, errors } = imported('scales')
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.equal(project.palette.themed, true)
+  const alpha = project.palette.groups.find(group => group.id === 'blueA')
+  assert.equal(alpha.alpha, true)
+  assert.equal(alpha.variantOf, 'blue')
+  assert(project.palette.colors[alpha.members[0]].alpha < 1)
+  assert.notEqual(project.palette.colors['blue/1'].values.light, project.palette.colors['blue/1'].values.dark)
+})
+
+test('a product theme over a palette library: role references, descriptions, kinds from scopes', () => {
+  const { project, errors } = imported('library-consumer')
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.deepEqual(project.roles['app/background/selection/default'].bindings, { '*': { role: 'app/background/editor' } })
+  assert.equal(project.roles['app/background/selection/default'].description, 'Unselected row.')
+  assert.equal(project.roles['app/foreground/default'].kind, 'text')
+  assert.equal(project.roles['app/border/divider'].kind, 'border')
+  assert.equal(resolveRole(project, 'app/foreground/selection/default', 'dark').hex, project.palette.colors['mono/white'].values.dark)
+})
+
+test('a theme without its palette library is refused, with the reason', () => {
+  const [, , light] = SAMPLES['library-consumer']()
+  const { project, errors } = importProject([light])
+  assert.equal(project, null)
+  assert.deepEqual(errors, ["16 role(s), such as app/background/canvas, refer to collection palette.light, which is not in the import; add that collection's export."],
+    'a missing collection is said once, with every role that needs it counted, those through other roles too')
+})
+
+test('plain DTCG: one theme, references and literal role values', () => {
+  const palette = { name: 'palette.json', document: { blue: Object.fromEntries([['100', '#dbeafe'], ['500', '#3b82f6'], ['900', '#1e3a8a']].map(([step, hex]) => [step, { $type: 'color', $value: hex }])) } }
+  const roles = { name: 'roles.json', document: { $type: 'color', accent: { $value: '{blue.500}' }, scrim: { $value: '#00000080' } } }
+  const { project, errors } = importProject([palette, roles])
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.deepEqual(project.themes, [{ id: 'default', name: 'Default' }])
+  assert.equal(project.source.format, 'dtcg')
+  assert.deepEqual(project.roles.accent.bindings, { default: { palette: 'blue/500' } })
+  assert.deepEqual(project.roles.scrim.bindings, { default: { value: '#000000' } })
+  assert.equal(project.roles.scrim.opacity.default, 128 / 255)
+})
+
+test('theme names drop the words every mode shares', () => {
+  assert.deepEqual(themesOf(['color.light', 'color.dark']).map(t => [t.id, t.name]), [['light', 'Light'], ['dark', 'Dark']])
+  assert.deepEqual(themesOf(['Light Mode', 'Dark Mode', 'High contrast Mode']).map(t => t.id), ['light', 'dark', 'high-contrast'])
+  assert.deepEqual(themesOf(['Mode 1']).map(t => t.name), ['Mode 1'])
+  assert.deepEqual(themesOf(['A', 'a']).map(t => t.id), ['a', 'a-2'])
+})
+
+test('one document holding primitives and the roles that use them gives both a palette and roles', () => {
+  const steps = { 100: '#dbeafe', 500: '#3b82f6', 900: '#1e3a8a' }
+  const document = { $type: 'color', blue: Object.fromEntries(Object.entries(steps).map(([step, hex]) => [step, { $value: hex }])),
+    white: { $value: '#ffffff' }, text: { $value: '{blue.900}' }, accent: { $value: '{blue.500}' }, surface: { $value: '{white}' } }
+  const { project, errors } = importProject([{ name: 'tokens.json', document }])
+  assert.deepEqual(errors, [])
+  valid(project)
+  assert.deepEqual(project.palette.groups.map(group => [group.id, group.kind]), [['blue', 'ramp'], ['loose', 'loose']])
+  assert.deepEqual(Object.keys(project.roles).sort(), ['accent', 'surface', 'text'])
+  assert.deepEqual(project.roles.surface.bindings, { default: { palette: 'white' } })
+})
+
+test('a folded family keeps its preview kind in the rule; one with mixed kinds is not folded', () => {
+  const ramp = hue => Object.fromEntries([['100', '#eeeeee'], ['500', '#888888'], ['900', '#111111']].map(([step, hex]) => [step, { $value: hex }]))
+  const document = kinds => ({ $type: 'color', blue: ramp(), red: ramp(), green: ramp(),
+    text: Object.fromEntries(['blue', 'red', 'green'].map((hue, i) => [hue, { $value: `{${hue}.900}`, $extensions: { 'com.figma.scopes': [kinds[i]] } }])) })
+  const same = importProject([{ name: 'tokens.json', document: document(['TEXT_FILL', 'TEXT_FILL', 'TEXT_FILL']) }]).project
+  valid(same)
+  assert.deepEqual(same.rules[0].kinds, { 'text/{hue}': 'text' })
+  assert.equal(allRoles(same).get('text/red').kind, 'text')
+  const mixed = importProject([{ name: 'tokens.json', document: document(['TEXT_FILL', 'STROKE_COLOR', 'TEXT_FILL']) }]).project
+  assert.deepEqual(mixed.rules, [])
+  assert.equal(mixed.roles['text/red'].kind, 'border')
+})

@@ -2,10 +2,8 @@
 // export (DTCG with `com.figma.*` extensions, one document per collection and
 // mode) comes first; plain DTCG colours and `{a.b.c}` references read too.
 // No filesystem or browser APIs: the caller hands in parsed documents.
-//
-// Deliberately not shared with tools/lib/convert.mjs: Colors leaves this
-// repository after step 2 (PLAN.md §4.4), and the canonical importer's checks
-// are Stylos's, not the editor's.
+// Stylos has its own reader of its exports (its tools/lib/convert.mjs), whose
+// checks are Stylos's, not the editor's; this one is Colors'.
 
 /** @typedef {{collection:string|null, path:string}} Alias */
 /** @typedef {{type:string, hex:string|null, alpha:number, colorSpace:string|null, alias:Alias|null, opacity:number|null, scopes:string[]|null, description:string|null}} Token */

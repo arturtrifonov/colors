@@ -11,7 +11,7 @@ export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-/** The project the Stylos records live in (PLAN.md §4.4, step 2). */
+/** The project the Stylos records live in (PLAN.md §2, step 2). */
 export const STYLOS = 'stylos';
 const ID = /^(stylos|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const REVISION = /^(0|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;

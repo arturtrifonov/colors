@@ -134,9 +134,10 @@ moves the tests' pinned copy to it.
 ## Project model
 
 `src/project.mjs` is the general model of standalone Colors, step 1 of the work
-order in [`PLAN.md`](../../PLAN.md) §4.4: a `colors-project` document with any
+order in [`PLAN.md`](../../PLAN.md) §2: a `colors-project` document with any
 number of themes, a themed or shared palette, roles bound to colours, roles or
-values, and `hue-family` rules. `src/stylos-project.mjs` reads the Stylos snapshot
+values, and `hue-family` rules, whose lines may name the preview kind of the
+roles they make. `src/stylos-project.mjs` reads the Stylos snapshot
 and `stylos-color-changes` drafts into it and writes them back. The editor holds
 a project as its state; `src/session.mjs` has the edits that compare against the
 opened project. `src/source.mjs` decides where a session's project comes from:
@@ -151,8 +152,8 @@ unavailable. A kept project is its last saved revision plus a draft written on
 every edit; Save records the draft as a new revision, refused when the project
 was saved elsewhere since it was opened, and the browser keeps the last 50
 revisions. The project list beside the header holds Stylos and every kept
-project; Open JSON with a `colors-project` file adds one, Duplicate copies what
-is open, Download saves the project as a file, and Delete removes a project and
+project; Open JSON with a `colors-project` file adds one, token files make one
+(below), Duplicate copies what is open, Download saves the project as a file, and Delete removes a project and
 its revisions.
 
 `src/server-store.mjs` is the same `ProjectStore` over the owner's server
@@ -162,18 +163,29 @@ at the project's public address, and Copy to server keeps a browser project
 there with its revision and draft. `src/server.svelte.ts` holds the owner's
 session for the list and the Stylos workspace.
 
-## Import recognition (spike)
+## Import
 
-`src/import/` is the spike for the standalone work order in
-[`PLAN.md`](../../PLAN.md) §4.4, not yet wired into the editor. `read.mjs` reads
-Figma's native variable export (DTCG with `com.figma.*` extensions) and plain DTCG;
-`infer.mjs` recognises collections, palette ramps and their direction, themes and
-how they reach the palette, role hierarchy, states, preview kinds and per-hue
-role families; `report.mjs` prints the result.
+`src/import/` makes a project of what a colour system already is, step 3 of the
+work order ([`PLAN.md`](../../PLAN.md) §3). `read.mjs` reads Figma's native
+variable export (DTCG with `com.figma.*` extensions, one file per collection and
+mode) and plain DTCG; `infer.mjs` recognises collections, palette ramps and their
+direction, themes and how they reach the palette, role hierarchy, states, preview
+kinds and per-hue role families; `build.mjs` makes a `colors-project` of it:
+themes from modes, a themed or shared palette with ramps and loose colours, roles
+bound one step at a time to a colour, a role or their own value, and per-hue
+families as `hue-family` rules where the rule gives every role back. What stops
+an import — references that do not resolve, a collection the roles need and the
+files lack — is an error, and nothing is made; what it cannot tell — a
+collection's name, a role's preview kind — is a question, and the project is
+made.
+
+In the editor, Open JSON takes several files at once: token files become a new
+project in this browser, and the notice says what was made and what is still to
+settle. `report.mjs` prints the recognition:
 
 ```sh
 npm run import:report -- path/to/export-folder
-npm run import:report -- --samples      # Stylos and three synthetic layouts
+npm run import:report -- --samples      # Stylos and four other layouts
 ```
 
 ## Upstream
