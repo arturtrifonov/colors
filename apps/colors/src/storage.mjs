@@ -23,6 +23,7 @@ import { assertValid } from './project.mjs'
  * @property {number} sequence Counts the project's revisions, the first being 1.
  * @property {Project} saved The project at its last saved revision.
  * @property {Project|null} draft Unsaved edits, kept on every change; null when there are none.
+ * @property {{revision: string, updatedAt: string}|null} [published] The revision at the project's public address, on the server.
  */
 /**
  * @typedef {object} RevisionSummary
@@ -33,6 +34,7 @@ import { assertValid } from './project.mjs'
  */
 /**
  * @typedef {object} ProjectStore
+ * @property {'browser'|'server'} kind
  * @property {string} label Where the projects are, in a person's words.
  * @property {boolean} lasting False when the projects end with the page.
  * @property {() => Promise<ProjectSummary[]>} list
@@ -42,7 +44,9 @@ import { assertValid } from './project.mjs'
  * @property {(id: string, project: Project, expected: string) => Promise<ProjectRecord>} save A new revision; refused unless `expected` is the current one.
  * @property {(id: string) => Promise<RevisionSummary[]>} history Newest first.
  * @property {(id: string, revision: string) => Promise<Project>} revision
- * @property {(id: string) => Promise<void>} remove
+ * @property {(id: string, expected: string) => Promise<void>} remove
+ * @property {(id: string, expected: string) => Promise<ProjectRecord>} [publish] The saved revision at the project's public address; the server only.
+ * @property {(id: string) => string} [address] The project's public address; the server only.
  */
 /**
  * The few operations a store needs from the place it writes to.
@@ -89,7 +93,7 @@ export function createBrowserStore(kv, { label = 'This browser', lasting = true 
     for (const item of (await revisionsOf(key)).slice(BROWSER_HISTORY)) await kv.delete('revisions', `${item.id}/${item.revision}`)
   }
   return {
-    label, lasting,
+    kind: 'browser', label, lasting,
     async list() {
       return (await kv.all('projects')).map(({ id, name, revision, updatedAt, draft }) => ({ id, name, revision, updatedAt, drafted: Boolean(draft) }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
@@ -129,7 +133,7 @@ export function createBrowserStore(kv, { label = 'This browser', lasting = true 
       if (!found) throw new Error('This revision is no longer kept.')
       return structuredClone(found.project)
     },
-    async remove(key) {
+    async remove(key, _expected) {
       for (const item of await revisionsOf(key)) await kv.delete('revisions', `${key}/${item.revision}`)
       await kv.delete('projects', key)
     },

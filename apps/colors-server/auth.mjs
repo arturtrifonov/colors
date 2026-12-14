@@ -47,7 +47,7 @@ export function createAuth({ origin, allowedSubjects, provider, now = Date.now }
   if (new URL(origin).origin !== origin || !origin.startsWith('https://') || !allowed.size) throw new Error('Configure an HTTPS origin and an explicit editor subject allowlist.');
   const prune = map => { for (const [id, record] of map) if (record.expires <= now()) map.delete(id); };
   const session = request => { prune(sessions); const result = sessions.get(getCookie(request, SESSION)); return result && allowed.has(result.user.subject) ? result : null; };
-  function editor(request) { const current = session(request); if (!current) throw new HttpError(401, 'Sign in to save the Stylos working copy.'); return current; }
+  function editor(request) { const current = session(request); if (!current) throw new HttpError(401, 'Sign in to work with saved colors.'); return current; }
   function write(request) {
     const current = editor(request);
     if (request.headers.get('origin') !== origin || !equal(current.csrf, request.headers.get('x-csrf-token'))) throw new HttpError(403, 'This request did not come from your Colors session. Reload and try again.');

@@ -8,6 +8,8 @@
   import { OPEN_STORAGE, STYLOS_ID, projectSource, stylosSource } from './source.mjs'
   import type { Source } from './source.mjs'
   import type { ProjectRecord, ProjectStore, ProjectSummary } from './storage.mjs'
+  import { createServerStore } from './server-store.mjs'
+  import { Server } from './server.svelte'
   import ChangesView from './ChangesView.svelte'
   import FigmaExport from './FigmaExport.svelte'
   import PaletteView from './PaletteView.svelte'
@@ -18,19 +20,25 @@
   let { snapshot, store, initialProjects, initialRecord, initialNotice = '' }: {
     snapshot: Snapshot; store: ProjectStore; initialProjects: ProjectSummary[]; initialRecord: ProjectRecord | null; initialNotice?: string
   } = $props()
-  // The snapshot and the store are fixed for the page. The project open last in
-  // this browser comes back; otherwise Stylos opens.
+  const SERVER = 'server:'
+  /** A project's place in the project list and in OPEN_STORAGE. */
+  const keyOf = (source: Source) => !source.record ? STYLOS_ID : source.store?.kind === 'server' ? SERVER + source.record.id : source.record.id
+  // The snapshot and the browser's store are fixed for the page. The project
+  // open last in this browser comes back; otherwise Stylos opens. A server
+  // project comes back once the owner's session is known.
   function start(source: Source, from?: Editor) {
     const next = new Editor(source)
-    next.onProject = addProject
+    next.onProject = project => addProject(project)
     if (from) {
       next.view = from.view === 'Special' && !next.scale ? 'Palette' : from.view
       if (next.themes.some(theme => theme.id === from.theme)) next.theme = from.theme
     }
-    try { localStorage.setItem(OPEN_STORAGE, source.record?.id ?? STYLOS_ID) } catch { /* the session still opens */ }
+    try { localStorage.setItem(OPEN_STORAGE, keyOf(source)) } catch { /* the session still opens */ }
     return next
   }
   const stylos = (from?: Editor) => start(stylosSource(untrack(() => snapshot)), from)
+  let reopen: string | null = null
+  try { const kept = localStorage.getItem(OPEN_STORAGE); if (kept?.startsWith(SERVER)) reopen = kept.slice(SERVER.length) } catch { /* nothing kept */ }
   /** A kept project that no longer opens must not lock Stylos out. */
   function first() {
     const record = untrack(() => initialRecord)
@@ -40,12 +48,31 @@
       opened = stylos()
       opened.notice = `${record?.name} could not be opened: ${(error as Error).message}`
     }
+    // Stylos holds the place of a server project until the session is known, and must not forget it.
+    if (reopen) try { localStorage.setItem(OPEN_STORAGE, SERVER + reopen) } catch { /* the session still opens */ }
     if (untrack(() => initialNotice)) opened.notice = untrack(() => initialNotice)
     return opened
   }
   let editor = $state.raw(first())
   let projects = $state.raw(untrack(() => initialProjects))
+  let serverProjects = $state.raw<ProjectSummary[]>([])
   let busy = $state(false)
+
+  const server = new Server()
+  const serverStore = $derived(server.session ? createServerStore({ csrf: server.session.csrf }) : null)
+  $effect(() => {
+    const remote = serverStore
+    if (!remote) { serverProjects = []; return }
+    let active = true
+    remote.list().then(list => {
+      if (!active) return
+      serverProjects = list
+      const id = reopen
+      reopen = null
+      if (id && list.some(item => item.id === id) && !editor.source.record) void switchTo(SERVER + id)
+    }).catch(error => { if (active) editor.notice = `Server projects could not be listed: ${(error as Error).message}` })
+    return () => { active = false }
+  })
 
   async function task(work: () => Promise<void>) {
     if (busy) return
@@ -56,48 +83,75 @@
   }
   /** Every write of the open project's draft lands before it is closed or saved. */
   const settle = async () => { await (editor.source as Source & { settled?: () => Promise<void> }).settled?.() }
-  const refresh = async () => { projects = await store.list() }
-  function openRecord(record: ProjectRecord, from?: Editor) {
-    editor = start(projectSource(record, store), from)
+  async function refresh(place: ProjectStore | null) {
+    if (place === store) projects = await store.list()
+    else if (place && place === serverStore) serverProjects = await place.list()
   }
-  function addProject(project: Project, notice = `${project.name} is now kept in ${store.lasting ? 'this browser' : 'this page'}.`) {
+  function openRecord(record: ProjectRecord, place: ProjectStore, from?: Editor) {
+    editor = start(projectSource(record, place), from)
+  }
+  const where = (place: ProjectStore) => place.kind === 'server' ? 'on the server' : place.lasting ? 'in this browser' : 'in this page'
+  /** A new project in `place` — this browser unless said otherwise — opened at once. */
+  function addProject(project: Project, { place = store, draft = null, notice = `${project.name} is now kept ${where(place)}.` }: { place?: ProjectStore; draft?: Project | null; notice?: string } = {}) {
     void task(async () => {
-      const record = await store.create(project)
+      const record = await place.create(project, draft)
       await settle()
-      await refresh()
-      openRecord(record, editor)
+      await refresh(place)
+      openRecord(record, place, editor)
       editor.notice = notice
     })
   }
-  const switchTo = (id: string) => task(async () => {
+  const switchTo = (key: string) => task(async () => {
     await settle()
-    if (id === STYLOS_ID) { editor = stylos(editor); return }
-    openRecord(await store.open(id), editor)
+    if (key === STYLOS_ID) { editor = stylos(editor); return }
+    const remote = key.startsWith(SERVER)
+    const place = remote ? serverStore : store
+    if (!place) throw new Error('Sign in to open server projects.')
+    openRecord(await place.open(remote ? key.slice(SERVER.length) : key), place, editor)
   })
-  const save = () => task(async () => {
-    const record = editor.source.record
-    if (!record) return
+  /** Reopen the project after `work`, keeping edits made while it ran as its draft. */
+  async function reopenAfter(work: (project: Project) => Promise<ProjectRecord>) {
+    const place = editor.source.store
+    if (!place) return null
     await settle()
     const project = editor.project
-    const saved = await store.save(record.id, project, record.revision)
-    await refresh()
-    // Edits made while the save was under way stay as the new revision's draft.
+    const next = await work(project)
+    await refresh(place)
     const later = editor.project
-    openRecord(later === project ? saved : { ...saved, draft: later }, editor)
-    editor.notice = `${saved.name} saved as a new revision.${later === project ? '' : ' Edits made since are kept as its draft.'}`
+    openRecord(later === project ? next : { ...next, draft: later }, place, editor)
+    return { record: next, kept: later !== project }
+  }
+  const save = () => task(async () => {
+    const record = editor.source.record, place = editor.source.store
+    if (!record || !place) return
+    const done = await reopenAfter(project => place.save(record.id, project, record.revision))
+    if (done) editor.notice = `${done.record.name} saved as a new revision.${done.kept ? ' Edits made since are kept as its draft.' : ''}`
+  })
+  const publish = () => task(async () => {
+    const record = editor.source.record, place = editor.source.store
+    if (!record || !place?.publish) return
+    // What is published is the saved revision; the draft, if any, stays a draft.
+    const done = await reopenAfter(async project => ({ ...(await place.publish!(record.id, record.revision)), draft: project === editor.base ? null : project }))
+    if (done) editor.notice = `${done.record.name} published. Its address now serves the saved revision.`
   })
   function duplicate() {
     const copy = structuredClone(editor.project)
     delete copy.source
     copy.name = `${editor.source.name} copy`
-    addProject(copy, `${copy.name} created from ${editor.source.name}${editor.changes.length ? ', with its unsaved changes' : ''}.`)
+    addProject(copy, { place: editor.source.store ?? store, notice: `${copy.name} created from ${editor.source.name}${editor.changes.length ? ', with its unsaved changes' : ''}.` })
+  }
+  function copyToServer() {
+    if (!serverStore || !editor.source.record) return
+    const unsaved = editor.changes.length > 0
+    addProject(editor.base, { place: serverStore, draft: unsaved ? editor.project : null,
+      notice: `${editor.source.name} copied to the server${unsaved ? ', with its unsaved changes as its draft' : ''}. The copy in this browser stays.` })
   }
   const remove = () => task(async () => {
-    const record = editor.source.record
-    if (!record || !window.confirm(`Delete ${record.name} and its revisions from ${store.lasting ? 'this browser' : 'this page'}? Download it first if you need it.`)) return
+    const record = editor.source.record, place = editor.source.store
+    if (!record || !place || !window.confirm(`Delete ${record.name} and its revisions ${where(place)}? Download it first if you need it.`)) return
     await settle()
-    await store.remove(record.id)
-    await refresh()
+    await place.remove(record.id, record.revision)
+    await refresh(place)
     editor = stylos(editor)
     editor.notice = `${record.name} deleted.`
   })
@@ -157,9 +211,10 @@
     </div>
   </header>
 
-  <ProjectBar {editor} {store} {projects} {busy} onSwitch={switchTo} onSave={save} onDuplicate={duplicate} onRemove={remove} />
+  <ProjectBar {editor} {projects} {serverProjects} signedIn={Boolean(serverStore)} {busy} current={keyOf(editor.source)}
+    onSwitch={switchTo} onSave={save} onPublish={publish} onDuplicate={duplicate} onCopyToServer={copyToServer} onRemove={remove} />
   {#if exporting && editor.isStylos}<FigmaExport {editor} onClose={() => { exporting = false }} />{/if}
-  {#if editor.isStylos}<ServerWorkspace {editor} />{/if}
+  {#if editor.isStylos}<ServerWorkspace {editor} {server} />{/if}
 
   <main>
     <div class="workspace-toolbar">
@@ -214,7 +269,7 @@
   </main>
 
   <footer class="app-footer">
-    <span>{editor.editedCount ? `${editor.editedCount} edited values · ` : ''}{editor.storageAvailable ? editor.isStylos || store.lasting ? 'Draft saved in this browser' : 'Draft kept until this page closes' : 'Download the draft to keep it'}</span>
+    <span>{editor.editedCount ? `${editor.editedCount} edited values · ` : ''}{editor.storageAvailable ? editor.source.store?.kind === 'server' ? 'Draft saved on the server' : editor.isStylos || store.lasting ? 'Draft saved in this browser' : 'Draft kept until this page closes' : 'Download the draft to keep it'}</span>
     <span class="footer-credit">Color engine & graphs adapted from <Link size="small" tone="base" href="https://github.com/ardov/huetone" labelText="Huetone" /> · <Link size="small" tone="base" href="./LICENSE.huetone.txt" labelText="MIT" /></span>
   </footer>
 </div>

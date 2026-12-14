@@ -157,6 +157,13 @@ project; Open JSON with a `colors-project` file adds one, Duplicate copies what
 is open, Download saves the project as a file, and Delete removes a project and
 its revisions.
 
+`src/server-store.mjs` is the same `ProjectStore` over the owner's server
+(`apps/colors-server`). Signed in, server projects join the list marked
+`· server`; their draft is kept on the server, Publish serves the saved revision
+at the project's public address, and Copy to server keeps a browser project
+there with its revision and draft. `src/server.svelte.ts` holds the owner's
+session for the list and the Stylos workspace.
+
 ## Import recognition (spike)
 
 `src/import/` is the spike for the standalone work order in

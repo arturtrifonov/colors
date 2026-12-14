@@ -2,27 +2,18 @@
   import { Button, Link } from '@stylos/ui'
   import type { ChangeSet } from './model.mjs'
   import type { Editor } from './editor.svelte'
+  import type { Server } from './server.svelte'
 
-  type Session = { user: { name: string } | null; csrf: string }
   type Working = { revision: string; updatedAt: string | null; draft: ChangeSet }
 
-  let { editor }: { editor: Editor } = $props()
-  let available = $state(false)
-  let session = $state.raw<Session | null>(null)
+  let { editor, server }: { editor: Editor; server: Server } = $props()
+  const available = $derived(server.available)
+  const session = $derived(server.session)
   let working = $state.raw<Working | null>(null)
   let busy = $state(false)
   const current = $derived(JSON.stringify(editor.patch))
   const saved = $derived(working ? JSON.stringify(working.draft) : null)
 
-  $effect(() => {
-    let active = true
-    fetch('./api/session', { cache: 'no-store' }).then(async response => {
-      if (!response.ok) return
-      const data = await response.json() as Session
-      if (active) { available = true; session = data.user ? data : null }
-    }).catch(() => {})
-    return () => { active = false }
-  })
   $effect(() => {
     let active = true
     if (!session) { working = null; return }
@@ -49,7 +40,7 @@
   const openWorking = () => task(async () => {
     const response = await fetch('./api/stylos', { cache: 'no-store' })
     const data = await response.json()
-    if (response.status === 401) session = null
+    if (response.status === 401) server.signedOut()
     if (!response.ok) throw new Error(data.message ?? 'Could not read the working copy.')
     if (editor.openDraft((data as Working).draft)) editor.notice = 'Server working copy opened. Undo restores your browser draft.'
     working = data as Working
@@ -61,12 +52,12 @@
       'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf, 'If-Match': working?.revision ?? '',
     }, ...(action === 'save' ? { body: current } : {}) })
     const data = await response.json()
-    if (response.status === 401) session = null
+    if (response.status === 401) server.signedOut()
     if (response.status === 409) working = null
     if (!response.ok) throw new Error(data.message ?? 'The server could not complete this action.')
     if (action === 'save') { working = data as Working; editor.notice = 'Stylos working copy saved on the server. Published colors have not changed.' }
     else if (action === 'publish') editor.notice = 'Saved Stylos colors published. Reload tokens in the Figma plugin to review them.'
-    else { session = null; editor.notice = 'Signed out. Your browser draft is still here.' }
+    else { server.signedOut(); editor.notice = 'Signed out. Your browser draft is still here.' }
   })
   const enabled = (condition: boolean) => condition ? 'default' as const : 'disabled' as const
 </script>

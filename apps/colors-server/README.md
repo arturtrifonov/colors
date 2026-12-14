@@ -21,8 +21,32 @@ Routes:
 | `PUT /api/stylos` | owner, origin + CSRF + If-Match | Validate and save a complete changes draft |
 | `POST /api/stylos/publish` | owner, origin + CSRF + If-Match | Publish the saved revision |
 | `GET /stylos-colors.figma.json` | public, anonymous CORS | Last published bundle, or the canonical initial palette |
+| `GET /api/projects` | owner | Every project: name, revision, sequence, whether a draft is kept, what is published; `stylos: true` marks the Stylos project |
+| `POST /api/projects` | owner, origin + CSRF | Create a project from a `colors-project` document, saved as its first revision (201) |
+| `GET /api/projects/<id>` | owner | The project: its saved revision, draft and published revision |
+| `PUT /api/projects/<id>` | owner, origin + CSRF + If-Match | Save a new revision; the draft is cleared |
+| `PUT /api/projects/<id>/draft` | owner, origin + CSRF | Keep `{ "draft": project }`, or `{ "draft": null }` to drop it |
+| `GET /api/projects/<id>/history` | owner | Every saved revision, newest first |
+| `GET /api/projects/<id>/revisions/<revision>` | owner | One saved revision's project |
+| `POST /api/projects/<id>/publish` | owner, origin + CSRF + If-Match | Publish the saved revision at the project's address |
+| `DELETE /api/projects/<id>` | owner, origin + CSRF + If-Match | Delete the project and its history; refused for Stylos |
+| `GET /projects/<id>.json` | public, anonymous CORS | The project's published revision, or 404 |
 
-Working and published records are separate. Ordinary visitors can use their
+**Projects, step 2 of standalone Colors (`PLAN.md` §4.4).** The project routes
+are the storage protocol: the editor's server store
+(`apps/colors/src/server-store.mjs`) is the browser's `ProjectStore` over them,
+and another host that answers them the same way can stand in. A project is a
+`colors-project` document; a write is refused with 400 when it is not valid, 409
+when `If-Match` is not the saved revision, 428 without it. Data lives in
+`data/projects/<id>/`: `project.json` (saved revision, draft, published
+revision), `history/<revision>.json` and `published.json`. The Stylos routes
+above read and write the `stylos` project, every save of which must remain a
+Stylos draft; the single-instance records are read into it once and left in
+place. A working copy made against older tokens is served as saved, for review,
+and cannot be published until it is saved again; a publication made against
+older tokens is not moved and keeps answering that it needs review.
+
+Working and published records are separate, for Stylos and every project. Ordinary visitors can use their
 own local files and browser drafts; they cannot read the private working copy
 or write server records. The browser can also explicitly open published colors.
 Saving does not publish, and publication does not apply changes in Figma.

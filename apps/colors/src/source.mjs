@@ -18,6 +18,7 @@ import { validateProjections } from './projection.mjs'
  * @property {string} draftName
  * @property {Snapshot|null} snapshot
  * @property {import('./storage.mjs').ProjectRecord|null} record The kept project, for any project but Stylos.
+ * @property {import('./storage.mjs').ProjectStore|null} store Where it is kept.
  * @property {(project: Project) => void} check Throws where the project cannot be kept as this source's draft.
  * @property {(project: Project) => unknown} file What the draft download holds.
  * @property {() => Project} restore The kept draft, or the base when there is none; throws when the kept draft no longer opens.
@@ -29,7 +30,7 @@ import { validateProjections } from './projection.mjs'
 export const STYLOS_STORAGE = 'stylos.colors.draft.v1'
 /** Stylos's place in the list of projects, and in `OPEN_STORAGE`. */
 export const STYLOS_ID = 'stylos'
-/** Which project was open last in this browser. */
+/** Which project was open last in this browser: Stylos, a browser project's id, or `server:` and a server project's id. */
 export const OPEN_STORAGE = 'colors.open.v1'
 
 /** A Stylos draft as a project; its LCH points must project to its HEX values.
@@ -44,7 +45,7 @@ function openStylosDraft(snapshot, input) {
 /** @param {Snapshot} snapshot @returns {Source} */
 export function stylosSource(snapshot) {
   return {
-    kind: 'stylos', name: 'Stylos', base: projectFromSnapshot(snapshot), record: null,
+    kind: 'stylos', name: 'Stylos', base: projectFromSnapshot(snapshot), record: null, store: null,
     draftName: 'stylos-colors.draft.json', snapshot,
     check: project => { stylosChangesFromProject(snapshot, project) },
     file: project => stylosChangesFromProject(snapshot, project),
@@ -97,7 +98,7 @@ export function projectSource(record, store) {
     } finally { writing = null }
   }
   return {
-    kind: 'project', name: record.name, base: record.saved, record, draftName: `${slug(record.name)}.colors.json`, snapshot: null,
+    kind: 'project', name: record.name, base: record.saved, record, store, draftName: `${slug(record.name)}.colors.json`, snapshot: null,
     check: project => { editable(project) },
     file: project => project,
     restore: () => record.draft ? editable(record.draft) : record.saved,

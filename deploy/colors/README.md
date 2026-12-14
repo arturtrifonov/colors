@@ -63,13 +63,18 @@ The editor is at `/`. `/stylos.json` is its canonical snapshot;
 The API alone sets CORS and cache headers on that transfer. The static proxy's
 CORS rule applies only to `/stylos.json`; duplicate Allow-Origin headers cause
 browser/Figma fetches to fail even when the endpoint returns HTTP 200.
+`/projects/<id>.json` is a project's public published revision, routed to the API
+like the transfer. The owner's projects are `/api/projects`.
 The private working copy is `/api/stylos`; its save and publish endpoints require
 the owner session, same-origin CSRF header and matching revision. Figma reads
 only the anonymous published endpoint. An initial deployment publishes canonical
 colors by default; later deployments preserve stored publication and drafts.
 
 Keep a private copy of the preceding host package before replacing files for an update.
-Back up `data/` separately; it includes working/published JSON and private history.
+Back up `data/` separately; it includes every project under `data/projects/`
+(the Stylos records in `data/projects/stylos/`) with private history. The
+single-instance `working.json`, `published.json` and `history/` from before
+projects are read once into `data/projects/stylos/` and left in place.
 Do not overwrite `.env` or `data/` when uploading a new build. The original static
 host is archived in `backups/before-pocket-id-20261023.tar.gz` on the server.
 To undo a deployment, restore that package and rebuild/recreate only the

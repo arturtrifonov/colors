@@ -22,7 +22,7 @@
 	header @entry Cache-Control "no-cache"
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
-	@api path /api/* /auth/* /stylos-colors.figma.json
+	@api path /api/* /auth/* /stylos-colors.figma.json /projects/*
 	handle @api {
 		request_body {
 			max_size 1MB
