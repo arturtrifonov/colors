@@ -50,6 +50,12 @@ test('the owner keeps projects on the server: create, draft, save against a revi
     const address = await f.request(`/projects/${alpha.id}.json`);
     assert.equal(address.status, 200); assert.equal(address.headers.get('access-control-allow-origin'), '*');
     assert.deepEqual(await address.json(), edited, 'the address serves the published revision, never the draft');
+    const figmaAddress = await f.request(`/projects/${alpha.id}.figma.json`);
+    assert.equal(figmaAddress.headers.get('access-control-allow-origin'), '*');
+    const transfer = await figmaAddress.json();
+    assert.equal(transfer.format, 'colors-figma-transfer', 'the Figma plugin reads the published revision as a transfer');
+    assert.equal(transfer.project.id, alpha.id);
+    assert.equal((await f.request(`/projects/${alpha.id}.figma.json`, { method: 'POST' })).status !== 200, true);
 
     assert.equal((await f.request(`/api/projects/${alpha.id}`, { method: 'DELETE', headers: { ...me.write, 'If-Match': alpha.revision } })).status, 409);
     assert.equal((await f.request(`/api/projects/${alpha.id}`, { method: 'DELETE', headers: { ...me.write, 'If-Match': saved.revision } })).status, 200);

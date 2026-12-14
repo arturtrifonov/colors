@@ -50,10 +50,11 @@ Estimated on 2026-11-25 at 22–34 focused days.
 | 3 | DTCG and Figma-export reader: token files become a project | 2–3 days | Built, §3 |
 | 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Built, §4 |
 | 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Built, §5 |
-| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | Rules and export built, §6; plugin next |
+| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | Built, §6 |
 
 Waiting on the owner, outside the order: passkey sign-in and the signed-in
-editor on the live host, and Apply/Undo in the Figma plugin's panel.
+editor on the live host; deploying the server and the plugin of step 6; and
+Apply/Undo in the Figma plugin's panel, for Stylos and for a project.
 
 ## 3. Step 3 — token files become a project, 2026-12-14
 
@@ -256,4 +257,24 @@ the rules and the export first, then the plugin.
   roles it held. Every sample exported and
   imported again is the same project: collections and modes, palette, roles,
   kinds and rules. Stylos keeps its own export and plugin transfer.
+
+### The plugin chooses a project — built
+
+- **The server serves a published project as the plugin applies it** at
+  `/projects/<id>.figma.json` (`figma-transfer.mjs`): its Figma files read into
+  collections, modes and variables, each a colour or an alias by collection
+  and variable name. Export for Figma downloads the same transfer for a
+  project not published.
+- **The plugin reads a project by its published address**, the one Colors
+  shows, and remembers it in the user's Figma client storage until Use Stylos.
+  Stylos stays the default and its path is unchanged.
+- **Collections and modes are matched by name**, created where missing; a
+  project needs no light/dark mapping.
+- **Conflicts are told by the plugin's own mark.** Every value written for a
+  project, an unchanged one too, is marked with what it is; a value that
+  differs is a conflict only when it was changed in Figma since or never
+  written by Colors, and overwrite or rebinding takes it over after review.
+- **The owner deploys** the new `code.ts` and `ui.html` through the account
+  library, and the server, which serves the new address, through the host;
+  Apply and Undo in the Figma panel remain the owner's acceptance.
 

@@ -1,10 +1,11 @@
 import { HttpError } from './store.mjs';
+import { createFigmaTransfer } from '../colors/src/figma-transfer.mjs';
 
 const publicWorking = record => ({ revision: record.revision, updatedAt: record.updatedAt, draft: record.draft });
 // A project as the editor reads it: who saved it stays on the server.
 const publicProject = ({ id, name, revision, sequence, updatedAt, saved, draft, published }) => ({ id, name, revision, sequence, updatedAt, saved, draft, published: published ?? null });
 const PROJECT = /^\/api\/projects\/([^/]+)(?:\/(draft|history|publish|revisions\/([^/]+)))?$/;
-const PUBLISHED = /^\/projects\/([^/]+)\.json$/;
+const PUBLISHED = /^\/projects\/([^/]+?)(\.figma)?\.json$/;
 const anyone = { 'Access-Control-Allow-Origin': '*' };
 function json(data, status = 200, extra = {}) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra } });
@@ -45,7 +46,11 @@ export function createApp({ store, auth }) {
         return json(store.publish(request.headers.get('if-match'), session.user.subject));
       }
       const published = PUBLISHED.exec(pathname);
-      if (published && request.method === 'GET') return json(store.projects.published(published[1]), 200, anyone);
+      // The published project, or the same as the Figma plugin applies it.
+      if (published && request.method === 'GET') {
+        const project = store.projects.published(published[1]);
+        return json(published[2] ? createFigmaTransfer(project, { id: published[1] }) : project, 200, anyone);
+      }
       if (pathname === '/api/projects' && request.method === 'GET') { auth.editor(request); return json(store.projects.list()); }
       if (pathname === '/api/projects' && request.method === 'POST') {
         const session = auth.write(request);

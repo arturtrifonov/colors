@@ -1,5 +1,10 @@
 // Stylos Tokens: self-contained entrypoint for the account-library plugin.
 // Keep this file dependency-free: Figma deploys code.ts and ui.html together.
+// Two sources: Stylos's transfer (stylos-figma-colors), mapped to its light
+// and dark collections; and any published Colors project
+// (colors-figma-transfer), applied to the collections and modes it names. A
+// project's values are marked as Colors wrote them, so a later Figma edit
+// shows as a conflict (PLAN.md §6).
 type Theme = 'light' | 'dark'
 type Palette = Record<string, Record<Theme, string>>
 type RoleRecord = { path: string; ref: Record<string, string>; alpha: Record<Theme, number>; generated: string | null }
@@ -8,8 +13,14 @@ type Target = { collection: string; mode: string }
 type Mapping = { light: Target; dark: Target; roles: { collection: string; light: string; dark: string }; includeRoles: boolean; allowRebind: boolean; allowOverwrite: boolean }
 type State = { collections: VariableCollection[]; variables: Variable[] }
 type CollectionPlan = { key: string; name: string; existing?: VariableCollection; modes: Map<string, string> }
-type Operation = { key: string; path: string; theme: Theme; collection: string; mode: string; variable?: Variable; value?: RGBA; binding?: string; alpha?: number; before: VariableValue | undefined; action: 'create' | 'update' | 'unchanged' }
-type Plan = { bundle: Bundle; mapping: Mapping; state: string; collections: CollectionPlan[]; operations: Operation[]; errors: string[]; variableNames: Map<string, string> }
+type Operation = { key: string; path: string; theme: string; collection: string; mode: string; variable?: Variable; value?: RGBA; binding?: string; alpha?: number; before: VariableValue | undefined; action: 'create' | 'update' | 'unchanged'
+  afterText?: string; afterColor?: string; scopes?: VariableScope[]; description?: string; mark?: boolean }
+type Plan = { bundle?: Bundle; mapping: Mapping; state: string; collections: CollectionPlan[]; operations: Operation[]; errors: string[]; variableNames: Map<string, string> }
+type TransferVariable = { name: string; scopes: string[]; description?: string; hex?: string; alpha?: number; alias?: { collection: string; name: string }; opacity?: number; preview: string; previewAlpha: number }
+type Transfer = { format: string; version: number; project: { name: string; id?: string }; collections: { name: string; modes: { name: string; variables: TransferVariable[] }[] }[] }
+type Options = { allowOverwrite?: boolean; allowRebind?: boolean }
+const MARK = 'colors.written'
+const SCOPES = ['ALL_SCOPES', 'ALL_FILLS', 'FRAME_FILL', 'SHAPE_FILL', 'TEXT_FILL', 'STROKE_COLOR', 'EFFECT_COLOR']
 const THEMES: Theme[] = ['light', 'dark']
 const NEW = 'new:'
 const HEX = /^#[0-9a-f]{6}$/i
@@ -60,6 +71,59 @@ function aliasValue(value: VariableValue | undefined): { id: string; alpha: numb
   const composed = value as { color?: VariableAlias | null; opacity?: unknown }
   if (composed.color?.type === 'VARIABLE_ALIAS' && typeof composed.opacity === 'number') return { id: composed.color.id, alpha: composed.opacity / 100 }
   return null
+}
+function literalColor(value: VariableValue | undefined): { hex: string; alpha: number } | null {
+  if (!value || typeof value !== 'object' || !('r' in value) || !('g' in value) || !('b' in value)) return null
+  const channels = [value.r, value.g, value.b]
+  const alpha = 'a' in value && typeof value.a === 'number' ? value.a : 1
+  if (channels.some(channel => !Number.isFinite(channel) || channel < 0 || channel > 1)) return null
+  return { hex: '#' + channels.map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join(''), alpha }
+}
+const round = (alpha: number) => Math.round(alpha * 1000) / 1000
+/** What a value is, as Colors marks it: a colour with its alpha, or an alias with its opacity. */
+function signature(value: VariableValue | undefined): string | null {
+  if (value === undefined) return null
+  const alias = aliasValue(value)
+  if (alias) return `alias:${alias.id}@${round(alias.alpha)}`
+  const color = literalColor(value)
+  return color ? `${color.hex}@${round(color.alpha)}` : JSON.stringify(value)
+}
+function marks(variable: Variable): Record<string, string> {
+  try { return JSON.parse(variable.getPluginData(MARK) || '{}') } catch { return {} }
+}
+function validateTransfer(input: unknown): Transfer {
+  const transfer = input as Transfer
+  if (!transfer || transfer.format !== 'colors-figma-transfer' || transfer.version !== 1 || !Array.isArray(transfer.collections) || !transfer.collections.length || transfer.collections.length > 50) fail('This is not a Colors project transfer. Load a published project by its address, or Export for Figma → Download plugin transfer.')
+  const names = new Set<string>()
+  const variables = new Map<string, Set<string>>()
+  let total = 0
+  for (const collection of transfer.collections) {
+    if (typeof collection?.name !== 'string' || !collection.name.trim() || collection.name.length > 120 || names.has(collection.name)) fail('Collections need distinct names of up to 120 characters.')
+    names.add(collection.name)
+    if (!Array.isArray(collection.modes) || !collection.modes.length || collection.modes.length > 10 || new Set(collection.modes.map(mode => mode?.name)).size !== collection.modes.length) fail(`${collection.name}: 1–10 modes with distinct names.`)
+    const first = collection.modes[0].variables?.map(variable => variable?.name).sort()
+    for (const mode of collection.modes) {
+      if (typeof mode.name !== 'string' || !mode.name.trim() || mode.name.length > 120 || !Array.isArray(mode.variables)) fail(`${collection.name}: invalid mode.`)
+      if (JSON.stringify(mode.variables.map(variable => variable?.name).sort()) !== JSON.stringify(first)) fail(`${collection.name}: every mode needs the same variables.`)
+      total += mode.variables.length
+    }
+    variables.set(collection.name, new Set(first))
+  }
+  if (total > 40000) fail('The project has more than 40,000 values.')
+  for (const collection of transfer.collections) for (const mode of collection.modes) {
+    const seen = new Set<string>()
+    for (const variable of mode.variables) {
+      if (typeof variable.name !== 'string' || !variable.name || variable.name.length > 255 || variable.name.startsWith('/') || variable.name.endsWith('/') || variable.name.includes('//') || seen.has(variable.name)) fail(`${collection.name}: invalid or duplicate variable ${variable.name}.`)
+      seen.add(variable.name)
+      if (!Array.isArray(variable.scopes) || variable.scopes.some(scope => !SCOPES.includes(scope))) fail(`${collection.name}/${variable.name}: unknown scopes.`)
+      if (variable.alias) {
+        if (!variables.get(variable.alias.collection)?.has(variable.alias.name)) fail(`${collection.name}/${variable.name} (${mode.name}) refers to ${variable.alias.collection}/${variable.alias.name}, which the project does not hold.`)
+        if (typeof variable.opacity !== 'number' || !(variable.opacity >= 0 && variable.opacity <= 1)) fail(`${collection.name}/${variable.name}: invalid opacity.`)
+      } else if (typeof variable.hex !== 'string' || !HEX.test(variable.hex) || typeof variable.alpha !== 'number' || !(variable.alpha >= 0 && variable.alpha <= 1)) fail(`${collection.name}/${variable.name} (${mode.name}): invalid colour.`)
+      if (typeof variable.preview !== 'string' || !HEX.test(variable.preview)) fail(`${collection.name}/${variable.name}: invalid preview.`)
+    }
+  }
+  return transfer
 }
 async function readState(): Promise<State> {
   const [collections, variables] = await Promise.all([figma.variables.getLocalVariableCollectionsAsync(), figma.variables.getLocalVariablesAsync()])
@@ -143,6 +207,85 @@ function buildPlan(bundle: Bundle, mapping: Mapping, state: State): Plan {
   }
   return plan
 }
+/** A project's collections and modes by name, created where missing; a value
+ * that differs is a conflict unless Colors wrote the one now in Figma. */
+function buildTransferPlan(transfer: Transfer, options: Options, state: State): Plan {
+  validateTransfer(transfer)
+  const allowOverwrite = Boolean(options?.allowOverwrite), allowRebind = Boolean(options?.allowRebind)
+  const plan: Plan = { mapping: { allowOverwrite, allowRebind } as Mapping, state: fingerprint(state), collections: [], operations: [], errors: [], variableNames: new Map(state.variables.map(v => [v.id, `${state.collections.find(c => c.id === v.variableCollectionId)?.name ?? 'collection'}/${v.name}`])) }
+  const byCollection = new Map<string, Map<string, Variable[]>>()
+  for (const variable of state.variables) {
+    if (!byCollection.has(variable.variableCollectionId)) byCollection.set(variable.variableCollectionId, new Map())
+    const group = byCollection.get(variable.variableCollectionId)!
+    if (!group.has(variable.name)) group.set(variable.name, [])
+    group.get(variable.name)!.push(variable)
+  }
+  const planned = new Map<string, CollectionPlan>()
+  for (const collection of transfer.collections) {
+    const matches = state.collections.filter(c => c.name === collection.name && !c.remote && !c.isExtension)
+    if (matches.length > 1) plan.errors.push(`${collection.name}: more than one local collection has this name. Rename the others first.`)
+    const existing = matches[0]
+    const c: CollectionPlan = { key: existing?.id ?? NEW + collection.name, name: collection.name, existing, modes: new Map() }
+    for (const mode of collection.modes) {
+      const found = existing?.modes.filter(item => item.name === mode.name) ?? []
+      if (found.length > 1) plan.errors.push(`${collection.name}: more than one mode is named ${mode.name}.`)
+      c.modes.set(found[0]?.modeId ?? NEW + mode.name, mode.name)
+    }
+    plan.collections.push(c)
+    planned.set(collection.name, c)
+  }
+  const variableFor = (c: CollectionPlan, name: string) => {
+    const matches = c.existing ? byCollection.get(c.existing.id)?.get(name) ?? [] : []
+    if (matches.length > 1) plan.errors.push(`${c.name}/${name}: duplicate names; give each variable a unique name.`)
+    const variable = matches[0]
+    if (variable && (variable.remote || variable.resolvedType !== 'COLOR')) plan.errors.push(`${c.name}/${name}: expected an editable COLOR variable.`)
+    return variable
+  }
+  const found = new Map<string, Variable | undefined>()
+  for (const collection of transfer.collections) for (const variable of collection.modes[0].variables) {
+    const c = planned.get(collection.name)!
+    found.set(`${c.key}:${variable.name}`, variableFor(c, variable.name))
+  }
+  for (const collection of transfer.collections) {
+    const c = planned.get(collection.name)!
+    for (const mode of collection.modes) {
+      const modeKey = [...c.modes].find(([, name]) => name === mode.name)![0]
+      for (const item of mode.variables) {
+        const key = `${c.key}:${item.name}`
+        const variable = found.get(key)
+        const before = variable && !modeKey.startsWith(NEW) ? variable.valuesByMode[modeKey] : undefined
+        if (variable && before === undefined && !modeKey.startsWith(NEW)) plan.errors.push(`${c.name}/${item.name} (${mode.name}): the existing mode has no value; repair it before importing.`)
+        const operation: Operation = { key, path: item.name, theme: mode.name, collection: c.key, mode: modeKey, variable, before, action: 'create', mark: true,
+          scopes: item.scopes as VariableScope[], afterColor: item.preview, ...(item.description ? { description: item.description } : {}) }
+        let same = false
+        if (item.alias) {
+          const target = planned.get(item.alias.collection)!
+          const targetVariable = found.get(`${target.key}:${item.alias.name}`)
+          operation.binding = `${target.key}:${item.alias.name}`
+          operation.alpha = item.opacity ?? 1
+          operation.afterText = `Alias ${item.alias.collection}/${item.alias.name}${operation.alpha === 1 ? '' : ` · ${Math.round(operation.alpha * 100)}%`}`
+          const alias = aliasValue(before)
+          same = Boolean(alias && targetVariable && alias.id === targetVariable.id && round(alias.alpha) === round(operation.alpha))
+        } else {
+          operation.value = { ...rgba(item.hex!), a: item.alpha! }
+          operation.afterText = `${item.hex!.toLowerCase()}${item.alpha === 1 ? '' : ` · ${Math.round(item.alpha! * 100)}%`}`
+          const color = literalColor(before)
+          same = Boolean(color && color.hex === item.hex!.toLowerCase() && round(color.alpha) === round(item.alpha!))
+        }
+        operation.action = variable ? same ? 'unchanged' : 'update' : 'create'
+        if (variable && before !== undefined && !same) {
+          const mark = marks(variable)[modeKey]
+          if (mark !== signature(before)) {
+            const why = mark ? 'changed in Figma since Colors last wrote it' : 'differs, and Colors did not write it'
+            if (item.alias ? !allowRebind : !allowOverwrite) plan.errors.push(`${c.name}/${item.name} (${mode.name}): ${why}. Review it, then enable ${item.alias ? 'rebinding' : 'overwrite'}.`)
+          }
+        }
+        plan.operations.push(operation)
+      }
+    }
+  }
+  return plan
+}
 function describeValue(value: VariableValue | undefined, names: Map<string, string>) {
   if (value === undefined) return 'Not set'
   const alias = aliasValue(value)
@@ -150,7 +293,7 @@ function describeValue(value: VariableValue | undefined, names: Map<string, stri
 }
 function preview(plan: Plan) {
   const added = new Set(plan.operations.filter(op => !op.variable).map(op => op.key)).size
-  const byRole = new Map(plan.bundle.roles.map(role => [role.path, role]))
+  const byRole = new Map((plan.bundle?.roles ?? []).map(role => [role.path, role]))
   const byKey = new Map(plan.operations.map(op => [op.key, op]))
   const followsPalette = (op: Operation) => op.action === 'unchanged' && Boolean(op.binding && byKey.get(op.binding)?.action === 'update')
   return {
@@ -164,9 +307,10 @@ function preview(plan: Plan) {
       const role = byRole.get(op.path)
       return ({
       path: op.path, theme: op.theme, collection: plan.collections.find(c => c.key === op.collection)!.name,
-      before: describeValue(op.before, plan.variableNames), after: op.value ? plan.bundle.palette[op.path][op.theme] : `${role!.ref[op.theme] ?? role!.ref.default}${op.alpha === 1 ? '' : ` · ${Math.round(op.alpha! * 100)}%`}`, action: op.action,
-      followsPalette: followsPalette(op), beforeColor: literalHex(op.before),
-      afterColor: op.value ? plan.bundle.palette[op.path][op.theme] : plan.bundle.palette[(role!.ref[op.theme] ?? role!.ref.default).slice(8)][op.theme],
+      before: describeValue(op.before, plan.variableNames),
+      after: op.afterText ?? (op.value ? plan.bundle!.palette[op.path][op.theme as Theme] : `${role!.ref[op.theme] ?? role!.ref.default}${op.alpha === 1 ? '' : ` · ${Math.round(op.alpha! * 100)}%`}`), action: op.action,
+      followsPalette: followsPalette(op), beforeColor: literalHex(op.before) ?? literalColor(op.before)?.hex ?? null,
+      afterColor: op.afterColor ?? (op.value ? plan.bundle!.palette[op.path][op.theme as Theme] : plan.bundle!.palette[(role!.ref[op.theme] ?? role!.ref.default).slice(8)][op.theme as Theme]),
     })}),
   }
 }
@@ -205,7 +349,8 @@ async function applyPlan(plan: Plan) {
       if (!op.variable) {
         createdVariables.push(variable)
         const area = op.path.split('/')[0]
-        variable.scopes = op.value ? ['ALL_FILLS', 'STROKE_COLOR', 'EFFECT_COLOR'] : area === 'text' ? ['TEXT_FILL'] : area === 'border' ? ['STROKE_COLOR'] : area === 'shadow' ? ['EFFECT_COLOR'] : ['FRAME_FILL', 'SHAPE_FILL']
+        variable.scopes = op.scopes ?? (op.value ? ['ALL_FILLS', 'STROKE_COLOR', 'EFFECT_COLOR'] : area === 'text' ? ['TEXT_FILL'] : area === 'border' ? ['STROKE_COLOR'] : area === 'shadow' ? ['EFFECT_COLOR'] : ['FRAME_FILL', 'SHAPE_FILL'])
+        if (op.description) variable.description = op.description
       }
       variables.set(op.key, variable)
     }
@@ -224,6 +369,17 @@ async function applyPlan(plan: Plan) {
       }
       variable.setValueForMode(mode, value)
     }
+    // A project's values are marked as written, unchanged ones too, so a later
+    // edit in Figma is told from one Colors made.
+    const written = new Map<Variable, Record<string, string>>()
+    for (const op of plan.operations) {
+      if (!op.mark) continue
+      const variable = variables.get(op.key)!
+      const mode = modes.get(`${op.collection}:${op.mode}`)!
+      if (!written.has(variable)) written.set(variable, marks(variable))
+      written.get(variable)![mode] = signature(variable.valuesByMode[mode])!
+    }
+    for (const [variable, data] of written) variable.setPluginData(MARK, JSON.stringify(data))
     figma.commitUndo()
   } catch (error) {
     const recovery: string[] = []
@@ -267,6 +423,7 @@ async function exportDraft(bundle: Bundle, mapping: Mapping) {
 
 // PLUGIN BOOTSTRAP — install the message handler before opening the iframe.
 let bundle: Bundle | null = null
+let transfer: Transfer | null = null
 let pending: Plan | null = null
 let reviewId = 0
 let busy = false
@@ -293,17 +450,32 @@ figma.ui.onmessage = async (message) => {
   }
   busy = true
   try {
-    if (message.type === 'init') { await sendCollections(send); send({ type: 'ready' }) }
+    if (message.type === 'init') {
+      await sendCollections(send)
+      let address = ''
+      try { address = String(await figma.clientStorage.getAsync('projectAddress') ?? '') } catch { /* nothing remembered */ }
+      send({ type: 'ready', address })
+    } else if (message.type === 'remember') {
+      // The project the plugin opens with next time; empty for Stylos.
+      await figma.clientStorage.setAsync('projectAddress', typeof message.address === 'string' ? message.address.slice(0, 500) : '')
+    }
     else if (message.type === 'load') {
       if (typeof message.text !== 'string' || message.text.length > 2_000_000) fail('Choose a JSON file smaller than 2 MB.')
-      pending = null; bundle = null
-      bundle = copy(validateBundle(JSON.parse(message.text)))
-      await sendCollections(send)
-      send({ type: 'loaded', palette: Object.keys(bundle.palette).length, roles: bundle.roles.length, version: bundle.source.version, fingerprint: bundle.source.fingerprint })
+      pending = null; bundle = null; transfer = null
+      const data = JSON.parse(message.text)
+      if (data?.format === 'colors-figma-transfer') {
+        transfer = copy(validateTransfer(data))
+        await sendCollections(send)
+        send({ type: 'loaded', kind: 'project', name: transfer.project.name, collections: transfer.collections.length, variables: transfer.collections.reduce((sum, c) => sum + c.modes[0].variables.length, 0), modes: transfer.collections.reduce((sum, c) => sum + c.modes.length, 0) })
+      } else {
+        bundle = copy(validateBundle(data))
+        await sendCollections(send)
+        send({ type: 'loaded', kind: 'stylos', palette: Object.keys(bundle.palette).length, roles: bundle.roles.length, version: bundle.source.version, fingerprint: bundle.source.fingerprint })
+      }
     } else if (message.type === 'preview') {
       pending = null
-      if (!bundle) fail('Open a Stylos Figma transfer file first.')
-      pending = buildPlan(bundle, message.mapping, await readState())
+      if (!bundle && !transfer) fail('Load colors first.')
+      pending = transfer ? buildTransferPlan(transfer, message.mapping, await readState()) : buildPlan(bundle!, message.mapping, await readState())
       reviewId++
       send({ type: 'preview', reviewId, ...preview(pending) })
     } else if (message.type === 'apply') {
@@ -314,7 +486,7 @@ figma.ui.onmessage = async (message) => {
       await sendCollections(send)
       send({ type: 'applied', ...result, message: 'Tokens applied. Use Figma Undo to revert this import.' })
     } else if (message.type === 'export') {
-      if (!bundle) fail('Open the Stylos transfer file to establish the source for the return draft.')
+      if (!bundle) fail('Taking a palette back to Colors works with the Stylos transfer only.')
       send({ type: 'download', name: 'stylos-colors.from-figma.draft.json', text: JSON.stringify(await exportDraft(bundle, message.mapping), null, 2) + '\n' })
     } else fail('Unknown plugin command. Reopen Stylos Tokens and try again.')
   } catch (error) { pending = null; send({ type: 'error', message: error instanceof Error ? error.message : String(error) }) }
