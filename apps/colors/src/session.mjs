@@ -36,9 +36,10 @@ export function setRoleKind(project, path, kind) {
 /** @param {Project} project @param {Project} base @param {string} path @param {string} [theme] */
 export function revertRole(project, base, path, theme) {
   const source = base.roles[path]
-  // A role added since the project was opened is reverted by removing it.
+  // A role added since the project was opened is reverted by removing it,
+  // and one deleted since comes back whole, whichever theme is reverted.
   if (!source) return removeRole(project, path)
-  if (!theme) return { ...structuredClone(project), roles: { ...structuredClone(project.roles), [path]: structuredClone(source) } }
+  if (!theme || !project.roles[path]) return { ...structuredClone(project), roles: { ...structuredClone(project.roles), [path]: structuredClone(source) } }
   return assignRole(project, base, path, theme, effective(source.bindings, theme))
 }
 

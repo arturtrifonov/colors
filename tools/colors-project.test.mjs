@@ -219,4 +219,7 @@ test('roles are added and removed; a role others follow is not removed', async (
   assert.deepEqual(Object.keys(removeRole(project, 'surface/hover').roles), ['surface/default'])
   assert.deepEqual(Object.keys(revertRole(removeRole(project, 'surface/hover'), base, 'surface/default').roles), [], 'reverting an added role removes it')
   assert.throws(() => removeRole(stylos, 'text/special/blue'), /made by a hue-family rule/)
+  const saved = addRole(base, 'text/body', { palette: 'neutral/900' }, 'text')
+  const deleted = removeRole(saved, 'text/body')
+  assert.deepEqual(revertRole(deleted, saved, 'text/body', 'light').roles['text/body'], saved.roles['text/body'], 'reverting a deleted role in one theme brings it back whole')
 })

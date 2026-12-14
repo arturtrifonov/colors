@@ -185,12 +185,17 @@
     const open = key === keyOf(editor.source)
     if (open) await settle()
     const record = await place.open(idOf(key))
-    const draft = open ? (editor.changes.length ? editor.project : null) : record.draft
     const next = await place.save(record.id, { ...record.saved, name }, record.revision)
+    // The open project's draft is read after the requests, so edits made while
+    // they ran are kept, as Save keeps them.
+    const draft = open ? (editor.changes.length ? editor.project : null) : record.draft
     const kept = draft ? { ...draft, name } : null
     if (kept) await place.keepDraft(record.id, kept)
     await refresh(place)
-    if (open) openRecord({ ...next, draft: kept }, place, editor)
+    if (open) {
+      const latest = editor.changes.length ? { ...editor.project, name } : null
+      openRecord({ ...next, draft: latest }, place, editor)
+    }
     editor.notice = `${record.name} renamed ${name}.`
   })
   const remove = (key: string) => task(async () => {
