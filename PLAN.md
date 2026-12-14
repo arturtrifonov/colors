@@ -50,7 +50,7 @@ Estimated on 2026-11-25 at 22–34 focused days.
 | 3 | DTCG and Figma-export reader: token files become a project | 2–3 days | Built, §3 |
 | 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Built, §4 |
 | 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Built, §5 |
-| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | Next |
+| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | Rules and export built, §6; plugin next |
 
 Waiting on the owner, outside the order: passkey sign-in and the signed-in
 editor on the live host, and Apply/Undo in the Figma plugin's panel.
@@ -211,4 +211,49 @@ roles first, then projects.
 - **History** lists the open project's saved revisions. Compare shows in Changes
   how the draft differs from one, with no reverts; Restore makes it the draft as
   one edit, which Undo takes back and Save records as a new revision.
+
+## 6. Step 6 — rules, export and the plugin, 2026-12-15
+
+The owner agreed the scope in the implementation session; the decisions below
+were stated there before they were built. The step lands in two pull requests:
+the rules and the export first, then the plugin.
+
+1. **Stylos's checks become project rules.** `same-steps` makes ramps with
+   different steps an error; a hue-family rule's `fixedLines` names the lines
+   that alone may target a fixed colour, the others keeping their own hue
+   (FND-COLOR-08); `palette-only` binds every authored role to a palette step.
+   The model enforces them; the Stylos adapter puts them in, and a copy of
+   Stylos keeps them. What is about Stylos's draft format alone — two themes,
+   every source token kept, no new roles, opacity unchanged — stays in the
+   adapter. Rules are enforced, not edited in the interface: import, the
+   adapter or a project file sets them.
+2. **A project keeps its Figma layout.** An imported project keeps the
+   collections and modes it was read from; Stylos has its own; a project made
+   in Colors goes to the default layout. Export for Figma is DTCG files; other
+   formats, CSS for one, follow on demand.
+3. **The plugin reads a published project by its address**, and tells a
+   conflict by its own mark on the values it wrote.
+4. **Two pull requests:** Colors first, then the plugin.
+
+### Rules and export — built
+
+- **Rules.** `project.mjs` checks `same-steps`, `palette-only` and a hue
+  family's `fixedLines`. A Stylos project carries all three; one kept before
+  they were rules still reads, and its draft refuses rules changed rather than
+  absent.
+- **The Figma layout** (`figma` in the project) lists collections, each with
+  the mode a theme takes in it (`*` for one shared mode) and what it holds: the
+  palette — its groups when collections hold different colours — roles — the
+  roles it holds and the rules whose roles it holds — or both. Anything not
+  placed goes to the first collection that holds its kind. Import records the
+  layout it read; Stylos's is `palette.light`, `palette.dark`, `color` and
+  `color.special`; without one the default is `palette` and `color`.
+- **Export for Figma** (`figma-export.mjs`) writes any project's DTCG files
+  by its layout, with aliases by name, composed colours for opacity,
+  descriptions and scopes from how a role is shown. A collection with one mode
+  whose contents come to differ by theme is written with a mode per theme,
+  rather than losing an edit; one holding both colours and roles keeps the
+  roles it held. Every sample exported and
+  imported again is the same project: collections and modes, palette, roles,
+  kinds and rules. Stylos keeps its own export and plugin transfer.
 

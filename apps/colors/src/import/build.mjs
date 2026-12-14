@@ -7,7 +7,7 @@
 // roles — passed back in here, so a file added later keeps the answers given.
 // No filesystem or browser APIs: the caller hands in parsed documents.
 
-import { FORMAT, HUE, SHARED, VERSION, validateProject } from '../project.mjs'
+import { FORMAT, HUE, SHARED, VERSION, hueFamilies, validateProject } from '../project.mjs'
 import { analyse, kindOf } from './infer.mjs'
 import { readDocuments } from './read.mjs'
 
@@ -154,6 +154,8 @@ export function buildProject(files, overrides = {}) {
     const found = token.alias ? target(token, file, token.hex) : null
     if (found) referenced.set(found.collection.id, new Set([...(referenced.get(found.collection.id) ?? []), found.path]))
   }
+  /** The groups each palette collection gave, for the Figma layout. @type {Map<string, string[]>} */
+  const groupsBy = new Map()
   for (const members of [unit, ...paletteCollections.filter(c => !unit.includes(c)).map(c => [c])]) {
     if (!members.length) continue
     const first = members[0]
@@ -174,6 +176,7 @@ export function buildProject(files, overrides = {}) {
     for (const c of members) paletteMap.set(c.id, map)
     for (const path of map.values()) if (colors[path]) errors.push(`${path} is in two palette collections.`)
 
+    const before = groups.length
     const taken = new Set(groups.map(group => group.id))
     const ramps = analysis.ramps.map(ramp => ({ ramp, id: strip(ramp.group) }))
     for (const { ramp, id } of ramps) {
@@ -194,6 +197,7 @@ export function buildProject(files, overrides = {}) {
       taken.add(id)
       groups.push({ id, kind: 'loose', members: paths })
     }
+    for (const c of members) groupsBy.set(c.id, groups.slice(before).map(group => group.id))
 
     for (const [path, mapped] of map) {
       /** @type {Record<string,string>} */
@@ -284,6 +288,37 @@ export function buildProject(files, overrides = {}) {
   }
   families = foldHueFamilies(project, summary.roles, themes, { kinds: kindAnswers, keepRoles: overrides.keepRoles ?? [] })
 
+  // Where the project goes back in Figma: the collections and modes it came
+  // from, each holding what it held (PLAN.md §6).
+  const nameOf = (/** @type {Collection} */ c) => overrides.collections?.[c.id]?.trim() || c.name || c.id
+  const modeName = (/** @type {TokenFile|null} */ file) => file?.mode ?? 'Value'
+  const home = new Map(sources.map(([c, path]) => [path, c.id]))
+  /** The roles a collection held, and the rules made of them. @param {Collection} c */
+  const owned = c => {
+    const rules = families.filter(family => family.folded && home.get(family.templates[0].replaceAll(HUE, family.hues[0])) === c.id).map(family => family.id)
+    return { roles: Object.keys(project.roles).filter(path => home.get(path) === c.id), ...(rules.length ? { rules } : {}) }
+  }
+  /** @type {import('../project.mjs').FigmaCollection[]} */
+  const layout = []
+  for (const c of paletteCollections) {
+    /** @type {Record<string, string>} */
+    let modes
+    if (!themed || c.files.length === 1 && !unit.includes(c)) modes = { [SHARED]: modeName(c.files[0]) }
+    else if (unit.includes(c)) modes = Object.fromEntries(themes.filter(theme => c.files.includes(/** @type {TokenFile} */ (themePalette.get(theme.id)))).map(theme => [theme.id, modeName(themePalette.get(theme.id) ?? null)]))
+    else modes = Object.fromEntries(themes.map(theme => [theme.id, modeName(fileFor(c, theme))]))
+    const holdsRoles = rolesInPalettes.some(([owner]) => owner === c)
+    // Groups are listed only when palette collections hold different colours.
+    const several = paletteCollections.some(other => !unit.includes(other))
+    layout.push({ name: nameOf(c), holds: holdsRoles ? 'both' : 'palette', modes, ...(several ? { groups: groupsBy.get(c.id) ?? [] } : {}), ...(holdsRoles ? owned(c) : {}) })
+  }
+  for (const c of roleCollections.filter(c => c.kind === 'roles')) {
+    const modes = c.files.length === 1 ? { [SHARED]: modeName(c.files[0]) } : Object.fromEntries(themes.map(theme => [theme.id, modeName(fileFor(c, theme))]))
+    layout.push({ name: nameOf(c), holds: 'roles', modes, ...owned(c) })
+  }
+  // One palette and one role collection need no lists: they hold everything.
+  if (layout.filter(c => c.holds !== 'palette').length === 1) for (const c of layout) if (c.holds !== 'palette') { delete c.roles; delete c.rules }
+  project.figma = { collections: layout }
+
   const checked = validateProject(project)
   errors.push(...checked.errors)
   warnings.push(...checked.warnings)
@@ -291,7 +326,7 @@ export function buildProject(files, overrides = {}) {
     questions.push({ type: 'collection-name', collection: c.id, message: `The export does not name the collection read as ${c.id}: Figma names its files after modes.` })
   }
   const unknown = Object.entries(project.roles).filter(([, role]) => !role.kind).map(([path]) => path)
-  const lines = project.rules.flatMap(rule => Object.keys(rule.lines).filter(template => !rule.kinds?.[template]))
+  const lines = hueFamilies(project).flatMap(rule => Object.keys(rule.lines).filter(template => !rule.kinds?.[template]))
   if (unknown.length || lines.length) {
     const count = unknown.length + lines.length
     questions.push({ type: 'kind', roles: unknown, lines, message: `${count} role(s) or rule line(s) have no preview kind: neither their scopes nor their names tell it.` })

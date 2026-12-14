@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Accordion, Button, TableCellHeading, TableCellText, TableRowBody, TableRowHead, TextArea } from '@stylos/ui'
+  import { hueFamilies } from './project.mjs'
   import type { Binding, Change } from './project.mjs'
   import type { Editor } from './editor.svelte'
 
@@ -24,7 +25,7 @@
   const roleSide = (change: RoleChange, side: Binding | null, project: typeof editor.base) => side ? binding(side)
     : change.theme !== '*' && project.roles[change.path]?.bindings['*'] ? `${binding(project.roles[change.path].bindings['*'])} · all themes` : 'None'
   const ruleSide = (change: RuleChange, side: string | null, project: typeof editor.base) => side
-    ?? (change.theme !== '*' ? project.rules.find(rule => rule.id === change.rule)?.lines[change.template]?.['*'] : undefined)?.concat(' · all themes')
+    ?? (change.theme !== '*' ? hueFamilies(project).find(rule => rule.id === change.rule)?.lines[change.template]?.['*'] : undefined)?.concat(' · all themes')
     ?? 'None'
   const value = (item: unknown) => item === null || item === undefined ? 'None' : typeof item === 'string' || typeof item === 'number' ? String(item) : JSON.stringify(item)
   const json = $derived(editor.draftFile().content)

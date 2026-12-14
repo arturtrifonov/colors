@@ -88,12 +88,30 @@ test('a Stylos draft opens as a project and saves back unchanged', () => {
   assert.deepEqual([again.roles, again.scale, again.coordinates], [draft.roles, draft.scale, draft.coordinates])
 })
 
-test('Stylos invariants stay enforced by the adapter', () => {
+test('Stylos invariants are rules of its project, and the adapter still enforces them', () => {
   const broken = setRuleLine(stylos, SPECIAL, 'text/special/{hue}', 'light', 'slate/700')
-  assert.deepEqual(validateProject(broken).errors, [], 'the general model allows a fixed target')
+  assert.deepEqual(validateProject(broken).errors, ['text/special/{hue} (light) must keep its own hue: rule special.'], 'Stylos carries FND-COLOR-08 as fixedLines')
+  const loose = structuredClone(broken)
+  delete loose.rules[0].fixedLines
+  assert.deepEqual(validateProject(loose).errors, [], 'without fixedLines a hue family may name a fixed colour')
   assert.throws(() => stylosChangesFromProject(snapshot, broken), /must keep its own hue/)
   const literal = bindRole(stylos, 'text/base', 'light', { value: '#000000' })
-  assert.throws(() => stylosChangesFromProject(snapshot, literal), /palette step in Stylos/)
+  assert(validateProject(literal).errors.some(error => error.includes('must be bound to a palette step: rule palette-only')))
+  assert.throws(() => stylosChangesFromProject(snapshot, literal), /palette step/)
+  const unevenSteps = structuredClone(stylos)
+  unevenSteps.palette.groups[0].members.pop()
+  delete unevenSteps.palette.colors['slate/975']
+  assert(validateProject(unevenSteps).errors.some(error => error.includes('different steps')), 'same-steps makes uneven ramps an error')
+  const legacy = structuredClone(stylos)
+  legacy.rules = legacy.rules.filter(rule => rule.type === 'hue-family')
+  delete legacy.rules[0].fixedLines
+  delete legacy.figma
+  assert.doesNotThrow(() => stylosChangesFromProject(snapshot, legacy), 'a Stylos project kept before its checks were rules still reads')
+  const altered = structuredClone(stylos)
+  altered.rules = altered.rules.filter(rule => rule.type !== 'same-steps')
+  assert.doesNotThrow(() => stylosChangesFromProject(snapshot, altered))
+  altered.rules.push({ id: 'extra', type: 'palette-only' })
+  assert.throws(() => stylosChangesFromProject(snapshot, altered), /cannot change its rules/)
 })
 
 test('a Stylos draft refuses what it cannot record instead of dropping it', () => {

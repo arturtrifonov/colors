@@ -63,7 +63,9 @@ test('a project source checks what the editor can show', async () => {
   const source = projectSource(await store.create(base), store)
   const literal = structuredClone(base)
   literal.roles['text/base'].bindings = { '*': { value: '#123456' } }
-  assert.doesNotThrow(() => source.check(literal), 'a general project may bind a role to its own value')
+  assert.throws(() => source.check(literal), /palette-only/, 'a copy of Stylos keeps its rule that roles bind to palette steps')
+  literal.rules = literal.rules.filter(rule => rule.type !== 'palette-only')
+  assert.doesNotThrow(() => source.check(literal), 'a general project without that rule may bind a role to its own value')
   const broken = structuredClone(base)
   broken.roles['text/base'].bindings = { '*': { palette: 'nowhere/1' } }
   assert.throws(() => source.check(broken), /nowhere\/1/)

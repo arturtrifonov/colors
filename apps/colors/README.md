@@ -120,6 +120,17 @@ alpha and generated Special roles; grayscale is display-only. Standard sRGB
 objects carry values, and Figma extensions carry scopes and alias targets by name.
 Translucent aliases use the composed-color extension recorded in Figma exports.
 The Special files are separate; existing variables are not migrated or deleted.
+
+Every other project has **Export for Figma…** too (`src/figma-export.mjs`,
+`src/ProjectExport.svelte`): one DTCG file per collection and mode, laid out
+as the project keeps it in `figma` — the collections and modes it was imported
+from, or by default a `palette` collection with a mode per theme (one mode,
+`Value`, for a shared palette) and a `color` collection with a mode per theme.
+Roles keep real aliases by variable and collection name, opacity as a composed
+colour, their description, and scopes from how they are shown: Background as
+frame fills, Button as frame and shape fills, Text as text fills, Border as
+strokes, Shadow as effects, a role with no kind on all scopes. An exported
+project imports again as the same project.
 Tests read the documents with the repository's Figma-export parser, including
 both themes, edits, aliases, opacity and additions. Browser QA verifies the actual
 download. Native import in the real Figma editor remains owner acceptance.
@@ -145,8 +156,12 @@ moves the tests' pinned copy to it.
 `src/project.mjs` is the general model of standalone Colors, step 1 of the work
 order in [`PLAN.md`](../../PLAN.md) §2: a `colors-project` document with any
 number of themes, a themed or shared palette, roles bound to colours, roles or
-values, and `hue-family` rules, whose lines may name the preview kind of the
-roles they make. `src/stylos-project.mjs` reads the Stylos snapshot
+values, and rules: `hue-family` rules, whose lines may name the preview kind of
+the roles they make and, with `fixedLines`, which lines alone may name a fixed
+colour; `same-steps`, which makes ramps with different steps an error; and
+`palette-only`, which binds every authored role to a palette step. Stylos
+carries its checks as these rules, so a copy of it keeps them. A project may
+also keep its Figma layout, `figma`: the collections it goes to. `src/stylos-project.mjs` reads the Stylos snapshot
 and `stylos-color-changes` drafts into it and writes them back. The editor holds
 a project as its state; `src/session.mjs` has the edits that compare against the
 opened project. `src/source.mjs` decides where a session's project comes from:
