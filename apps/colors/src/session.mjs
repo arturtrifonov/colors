@@ -3,7 +3,7 @@
 // lands back on the base form returns the base form, so an undone change is
 // no change at all.
 
-import { SHARED, allRoles, bindRole, groupById, lastSegment, removeColors, setColor, setRuleLine, themeIds } from './project.mjs'
+import { SHARED, allRoles, bindRole, groupById, lastSegment, removeColors, removeRole, setColor, setRuleLine, themeIds } from './project.mjs'
 
 /** @typedef {import('./project.mjs').Project} Project */
 /** @typedef {import('./project.mjs').Binding} Binding */
@@ -36,7 +36,8 @@ export function setRoleKind(project, path, kind) {
 /** @param {Project} project @param {Project} base @param {string} path @param {string} [theme] */
 export function revertRole(project, base, path, theme) {
   const source = base.roles[path]
-  if (!source) throw new Error(`${path} is not in the opened project.`)
+  // A role added since the project was opened is reverted by removing it.
+  if (!source) return removeRole(project, path)
   if (!theme) return { ...structuredClone(project), roles: { ...structuredClone(project.roles), [path]: structuredClone(source) } }
   return assignRole(project, base, path, theme, effective(source.bindings, theme))
 }

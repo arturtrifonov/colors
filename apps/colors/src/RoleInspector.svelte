@@ -103,5 +103,6 @@
     <Button variant="outline" tone="base" size="small" labelText="Open step in palette" state={editor.resolve(role.path).palette ? 'default' : 'disabled'}
       onclick={() => editor.openStep(editor.resolve(role.path).palette ?? editor.selected)} />
     <Button variant="outline" tone="base" size="small" labelText="Revert role" state={edited ? 'default' : 'disabled'} onclick={() => editor.revertRole(role.path)} />
+    {#if general}<Button variant="ghost" tone="danger" size="small" labelText="Delete role" onclick={() => editor.removeRole(role.path)} />{/if}
   </div>
 </aside>
