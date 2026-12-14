@@ -133,6 +133,15 @@ editor works from HTTP(S); browser modules require a local server rather than
 opening `index.html` directly from disk. Restart `npm run colors` after importing
 new canonical tokens to regenerate the development snapshot.
 
+## Project model
+
+`src/project.mjs` is the general model of standalone Colors, step 1 of the work
+order in [`PLAN.md`](../../PLAN.md) §4.4: a `colors-project` document with any
+number of themes, a themed or shared palette, roles bound to colours, roles or
+values, and `hue-family` rules. `src/stylos-project.mjs` reads the Stylos snapshot
+and `stylos-color-changes` drafts into it and writes them back. The editor does
+not use it yet.
+
 ## Import recognition (spike)
 
 `src/import/` is the spike for the standalone work order in
