@@ -64,8 +64,8 @@ export function createProjectFigmaFiles(project) {
   const roles = allRoles(project)
   /** @type {FigmaFile[]} */
   const files = []
-  for (const collection of collections) for (const [key, mode] of Object.entries(collection.modes)) {
-    const theme = key === SHARED ? project.themes[0].id : key
+  /** A collection's tokens in one theme. @param {import('./project.mjs').FigmaCollection} collection @param {string} theme */
+  function tokensOf(collection, theme) {
     /** @type {[string, Record<string, any>][]} */
     const tokens = []
     if (holdsPalette(collection)) for (const group of project.palette.groups) for (const path of group.members) {
@@ -99,6 +99,10 @@ export function createProjectFigmaFiles(project) {
       else if (alias) extensions['com.figma.composedColor'] = { colorArg: { type: 'alias', alias }, opacityArg: { type: 'number', value: opacity * 100 } }
       tokens.push([path, { $type: 'color', $value: value(hex, alpha), ...(role.description ? { $description: role.description } : {}), $extensions: extensions }])
     }
+    return tokens
+  }
+  /** @param {import('./project.mjs').FigmaCollection} collection @param {string} mode @param {[string, Record<string, any>][]} tokens */
+  function file(collection, mode, tokens) {
     const document = { $extensions: { 'com.figma.modeName': mode } }
     for (const [path, token] of tokens) {
       const parts = path.split('/')
@@ -109,6 +113,19 @@ export function createProjectFigmaFiles(project) {
     }
     const name = mode === collection.name ? `${collection.name}.tokens.json` : `${collection.name}.${slug(mode.startsWith(`${collection.name}.`) ? mode.slice(collection.name.length + 1) : mode)}.tokens.json`
     files.push({ collection: collection.name, mode, name, count: tokens.length, document })
+  }
+  for (const collection of collections) for (const [key, mode] of Object.entries(collection.modes)) {
+    if (key !== SHARED) { file(collection, mode, tokensOf(collection, key)); continue }
+    // One mode in Figma holds what every theme has in common. Once its
+    // contents differ by theme, the collection takes a mode per theme rather
+    // than losing an edit.
+    const byTheme = project.themes.map(theme => ({ theme, tokens: tokensOf(collection, theme.id) }))
+    // An alias is the same token whatever colour it resolves to in a theme.
+    const meaning = (/** @type {[string, Record<string, any>][]} */ tokens) => JSON.stringify(tokens.map(([path, token]) =>
+      [path, token.$extensions['com.figma.aliasData'] || token.$extensions['com.figma.composedColor'] ? { ...token, $value: null } : token]))
+    const same = byTheme.every(item => meaning(item.tokens) === meaning(byTheme[0].tokens))
+    if (same) file(collection, mode, byTheme[0].tokens)
+    else for (const item of byTheme) file(collection, item.theme.name, item.tokens)
   }
   return files
 }

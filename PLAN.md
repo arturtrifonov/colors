@@ -250,7 +250,10 @@ the rules and the export first, then the plugin.
   `color.special`; without one the default is `palette` and `color`.
 - **Export for Figma** (`figma-export.mjs`) writes any project's DTCG files
   by its layout, with aliases by name, composed colours for opacity,
-  descriptions and scopes from how a role is shown. Every sample exported and
+  descriptions and scopes from how a role is shown. A collection with one mode
+  whose contents come to differ by theme is written with a mode per theme,
+  rather than losing an edit; one holding both colours and roles keeps the
+  roles it held. Every sample exported and
   imported again is the same project: collections and modes, palette, roles,
   kinds and rules. Stylos keeps its own export and plugin transfer.
 

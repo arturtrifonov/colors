@@ -242,3 +242,30 @@ test('a project made in Colors goes to Figma in the default layout', async () =>
   assert.equal(resolveRole(again, 'text/muted', 'dark').alpha, 0.6)
   assert.deepEqual(again.figma.collections.map(c => c.name), ['palette', 'color'])
 })
+
+test('roles of collections that also hold colours go back to their own collections', async () => {
+  const { createProjectFigmaFiles } = await import('../apps/colors/src/figma-export.mjs')
+  const file = hue => ({ name: `${hue}.json`, document: { $type: 'color',
+    [hue]: Object.fromEntries([['100', '#eeeeee'], ['500', '#888888'], ['900', '#111111']].map(([step, hex]) => [step, { $value: hex }])),
+    text: { [hue]: { $value: `{${hue}.900}` } } } })
+  const { project } = importProject([file('blue'), file('red')])
+  valid(project)
+  const files = createProjectFigmaFiles(project)
+  assert.deepEqual(files.map(each => [each.collection, Object.keys(each.document.text ?? {})]), [['blue', ['blue']], ['red', ['red']]])
+})
+
+test('a one-mode collection whose contents come to differ by theme takes a mode per theme', async () => {
+  const { createProjectFigmaFiles } = await import('../apps/colors/src/figma-export.mjs')
+  const palette = { name: 'palette.json', document: { $extensions: { 'com.figma.modeName': 'Value' }, $type: 'color', mono: { white: { $value: '#ffffff' }, black: { $value: '#000000' } }, gray: Object.fromEntries([['1', '#eeeeee'], ['2', '#888888'], ['3', '#111111']].map(([s, h]) => [s, { $value: h }])) } }
+  const roles = mode => ({ name: `roles.${mode}.json`, document: { $extensions: { 'com.figma.modeName': mode }, $type: 'color', bg: { $value: mode === 'Light' ? '{gray.1}' : '{gray.3}' } } })
+  const overlay = { name: 'overlay.json', document: { $extensions: { 'com.figma.modeName': 'Mode 1' }, $type: 'color', ink: { $value: '{mono.white}' } } }
+  let { project } = importProject([palette, roles('Light'), roles('Dark'), overlay])
+  valid(project)
+  const single = createProjectFigmaFiles(project).filter(file => file.document.ink)
+  assert.deepEqual(single.map(file => file.mode), ['Mode 1'], 'unchanged, it keeps its one mode')
+  project = structuredClone(project)
+  project.roles.ink.bindings = { light: { palette: 'mono/white' }, dark: { palette: 'mono/black' } }
+  valid(project)
+  const split = createProjectFigmaFiles(project).filter(file => file.document.ink)
+  assert.deepEqual(split.map(file => [file.mode, file.document.ink.$extensions['com.figma.aliasData'].targetVariableName]), [['Light', 'mono/white'], ['Dark', 'mono/black']])
+})

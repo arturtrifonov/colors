@@ -293,6 +293,11 @@ export function buildProject(files, overrides = {}) {
   const nameOf = (/** @type {Collection} */ c) => overrides.collections?.[c.id]?.trim() || c.name || c.id
   const modeName = (/** @type {TokenFile|null} */ file) => file?.mode ?? 'Value'
   const home = new Map(sources.map(([c, path]) => [path, c.id]))
+  /** The roles a collection held, and the rules made of them. @param {Collection} c */
+  const owned = c => {
+    const rules = families.filter(family => family.folded && home.get(family.templates[0].replaceAll(HUE, family.hues[0])) === c.id).map(family => family.id)
+    return { roles: Object.keys(project.roles).filter(path => home.get(path) === c.id), ...(rules.length ? { rules } : {}) }
+  }
   /** @type {import('../project.mjs').FigmaCollection[]} */
   const layout = []
   for (const c of paletteCollections) {
@@ -304,12 +309,11 @@ export function buildProject(files, overrides = {}) {
     const holdsRoles = rolesInPalettes.some(([owner]) => owner === c)
     // Groups are listed only when palette collections hold different colours.
     const several = paletteCollections.some(other => !unit.includes(other))
-    layout.push({ name: nameOf(c), holds: holdsRoles ? 'both' : 'palette', modes, ...(several ? { groups: groupsBy.get(c.id) ?? [] } : {}) })
+    layout.push({ name: nameOf(c), holds: holdsRoles ? 'both' : 'palette', modes, ...(several ? { groups: groupsBy.get(c.id) ?? [] } : {}), ...(holdsRoles ? owned(c) : {}) })
   }
   for (const c of roleCollections.filter(c => c.kind === 'roles')) {
     const modes = c.files.length === 1 ? { [SHARED]: modeName(c.files[0]) } : Object.fromEntries(themes.map(theme => [theme.id, modeName(fileFor(c, theme))]))
-    const rules = families.filter(family => family.folded && home.get(family.templates[0].replaceAll(HUE, family.hues[0])) === c.id).map(family => family.id)
-    layout.push({ name: nameOf(c), holds: 'roles', modes, roles: Object.keys(project.roles).filter(path => home.get(path) === c.id), ...(rules.length ? { rules } : {}) })
+    layout.push({ name: nameOf(c), holds: 'roles', modes, ...owned(c) })
   }
   // One palette and one role collection need no lists: they hold everything.
   if (layout.filter(c => c.holds !== 'palette').length === 1) for (const c of layout) if (c.holds !== 'palette') { delete c.roles; delete c.rules }
