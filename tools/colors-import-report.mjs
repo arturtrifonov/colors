@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Spike (PLAN.md §4.4): report what Colors recognises in a token export.
+// Report what Colors recognises in a token export (PLAN.md §3), and what a
+// project made of it would hold.
 //
 //   npm run import:report -- "Light.tokens.json" "Dark.tokens.json" …
 //   npm run import:report -- path/to/export-folder
@@ -13,6 +14,7 @@ import path from 'node:path'
 import { readDocuments } from '../apps/colors/src/import/read.mjs'
 import { recognise } from '../apps/colors/src/import/infer.mjs'
 import { formatRecognition } from '../apps/colors/src/import/report.mjs'
+import { buildProject, describeImport } from '../apps/colors/src/import/build.mjs'
 import { SAMPLES } from './lib/colors-import-samples.mjs'
 
 const args = process.argv.slice(2)
@@ -31,7 +33,9 @@ if (paths.length) sets.push(['files', paths.map(p => ({ name: path.basename(p), 
 if (!sets.length) { console.error('Give token files, a folder, --sample <name> or --samples.'); process.exit(2) }
 
 for (const [name, inputs] of sets) {
-  const result = recognise(readDocuments(inputs))
-  if (json) console.log(JSON.stringify({ name, ...result }, null, 2))
-  else console.log(`== ${name}\n${formatRecognition(result)}\n`)
+  const files = readDocuments(inputs)
+  const result = recognise(files)
+  const made = buildProject(files)
+  if (json) console.log(JSON.stringify({ name, ...result, import: { errors: made.errors, warnings: made.warnings, questions: made.questions } }, null, 2))
+  else console.log(`== ${name}\n${formatRecognition(result)}\n\nProject\n  ${describeImport(made)}\n`)
 }

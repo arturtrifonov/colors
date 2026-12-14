@@ -32,7 +32,7 @@ Routes:
 | `DELETE /api/projects/<id>` | owner, origin + CSRF + If-Match | Delete the project and its history; refused for Stylos |
 | `GET /projects/<id>.json` | public, anonymous CORS | The project's published revision, or 404 |
 
-**Projects, step 2 of standalone Colors (`PLAN.md` §4.4).** The project routes
+**Projects, step 2 of standalone Colors (`PLAN.md` §2).** The project routes
 are the storage protocol: the editor's server store
 (`apps/colors/src/server-store.mjs`) is the browser's `ProjectStore` over them,
 and another host that answers them the same way can stand in. A project is a

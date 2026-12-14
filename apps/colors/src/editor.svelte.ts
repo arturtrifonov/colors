@@ -14,6 +14,9 @@ import type { Source } from './source.mjs'
 import { coordinateOf, editorColor, interpolatedStep, outsideSrgb } from './editing'
 import { createHistory, recordHistory, redoHistory, undoHistory } from './history.mjs'
 import { groupRoles } from './role-groups.mjs'
+import { describeImport, importProject, isTokenDocument } from './import/build.mjs'
+
+const MAX_FILE = 5 * 1024 * 1024
 
 export const HEX = /^#[0-9a-f]{6}$/i
 export type View = 'Palette' | 'Semantic' | 'Special' | 'Changes'
@@ -43,7 +46,7 @@ export class Editor {
   readonly source: Source
   readonly base: Project
   /** Called when a file holds a whole other project: the app opens it as a new session. */
-  onProject: (project: Project) => void = () => {}
+  onProject: (project: Project, notice?: string) => void = () => {}
   history
   theme = $state('')
   view = $state<View>('Palette')
@@ -274,13 +277,30 @@ export class Editor {
   }
   openDraft = (input: unknown) => this.openData(input)
   openBundle = (input: unknown) => this.openData(input)
-  loadFile = async (file?: File) => {
-    if (!file) return
+  /** One project file or draft opens as before. Token documents — a Figma
+   * variable export, one file per collection and mode, or plain DTCG — are
+   * imported together as a new project. */
+  loadFiles = async (files: File[]) => {
+    if (!files.length) return
     try {
-      if (file.size > 1024 * 1024) throw new Error('The file is too large (maximum 1 MB).')
-      const data = JSON.parse(await file.text())
-      if (data?.format === FORMAT) { this.onProject(data); return }
-      if (this.openData(data)) this.notice = 'Draft opened. Undo restores the previous draft.'
+      const large = files.find(file => file.size > MAX_FILE)
+      if (large) throw new Error(`${large.name} is too large (maximum 5 MB).`)
+      const inputs = await Promise.all(files.map(async file => {
+        try { return { name: file.name, document: JSON.parse(await file.text()) } }
+        catch { throw new Error(`${file.name} is not JSON.`) }
+      }))
+      if (inputs.length === 1) {
+        const [{ document: data }] = inputs
+        if (data?.format === FORMAT) { this.onProject(data); return }
+        const draft = this.source.open(data)
+        if (draft) { if (this.replace(draft)) this.notice = 'Draft opened. Undo restores the previous draft.'; return }
+        if (!isTokenDocument(data)) this.openData(data)
+      }
+      const odd = inputs.find(input => !isTokenDocument(input.document))
+      if (odd) throw new Error(`${odd.name} holds no tokens. Open a project or draft on its own; token files can be opened together.`)
+      const result = importProject(inputs, { name: `Imported ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` })
+      if (result.project) this.onProject(result.project, describeImport(result))
+      else this.notice = describeImport(result)
     } catch (error) { this.notice = (error as Error).message }
   }
   themeName = (id: string) => this.themes.find(theme => theme.id === id)?.name ?? id

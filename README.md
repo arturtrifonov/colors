@@ -7,8 +7,9 @@ its projects. The editor is adapted from [Huetone](https://github.com/ardov/huet
 (`apps/colors/LICENSE.huetone`).
 
 Colors left the [Stylos](https://github.com/arturtrifonov/stylos) repository on
-2026-12-14; its history up to then is kept here. Stylos's `PLAN.md` §4.4 holds
-the decisions that made it standalone and the steps still to build.
+2026-12-14; its history up to then is kept here. [`PLAN.md`](PLAN.md) holds the
+decisions that make it standalone and the order of the work; Stylos's `PLAN.md`
+§4.4 is the record up to the move.
 
 | Path | What it is |
 | --- | --- |

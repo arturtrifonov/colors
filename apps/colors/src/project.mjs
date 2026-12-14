@@ -1,4 +1,4 @@
-// The general Colors project (PLAN.md §4.4, step 1). A project is a complete
+// The general Colors project (PLAN.md §2, step 1). A project is a complete
 // document: themes, a palette, roles and rules. It assumes nothing about
 // Stylos — two themes, `hue/step` paths, a `mono` group and the special scale
 // are one project's content, read in by stylos-project.mjs.

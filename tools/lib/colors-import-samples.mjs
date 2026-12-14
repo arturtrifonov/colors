@@ -1,4 +1,4 @@
-// Sample exports for the Colors import spike (PLAN.md §4.4). Each is a set of
+// Sample exports for the Colors import (PLAN.md §3). Each is a set of
 // documents in Figma's native variable-export shape: one DTCG document per
 // collection and mode, named after the mode, as Figma names them.
 //

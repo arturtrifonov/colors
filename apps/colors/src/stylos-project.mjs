@@ -1,4 +1,4 @@
-// Stylos as a Colors project (PLAN.md §4.4, step 1). Translates the canonical
+// Stylos as a Colors project (PLAN.md §2, step 1). Translates the canonical
 // snapshot and the `stylos-color-changes` draft format to and from the general
 // project, so the server, `colors:review` and the Figma plugin keep their
 // formats until storage changes in step 2. Stylos's own invariants — two

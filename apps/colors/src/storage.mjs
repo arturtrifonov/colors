@@ -1,6 +1,6 @@
 // Where projects are kept. The editor reaches projects only through a
 // ProjectStore — list, open, keep a draft, save against a revision, history —
-// never through a hard-coded place (PLAN.md §4.4, decision 5). This file holds
+// never through a hard-coded place (PLAN.md §1, decision 5). This file holds
 // the interface and the browser's store; the owner's server is a second store
 // with the same methods.
 import { assertValid } from './project.mjs'

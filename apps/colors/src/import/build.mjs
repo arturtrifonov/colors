@@ -1,0 +1,324 @@
+// Makes a Colors project of token documents (PLAN.md §3): Figma's native
+// variable export or plain DTCG goes in, a `colors-project` document comes
+// out, with what the import could not settle as questions. Errors stop the
+// import: nothing is made of files whose references do not resolve. Questions
+// do not: the project is made, and the review (step 4) is where they are
+// answered. No filesystem or browser APIs: the caller hands in parsed documents.
+
+import { FORMAT, HUE, SHARED, VERSION, validateProject } from '../project.mjs'
+import { analyse, kindOf } from './infer.mjs'
+import { readDocuments } from './read.mjs'
+
+/** @typedef {import('../project.mjs').Project} Project */
+/** @typedef {import('../project.mjs').Binding} Binding */
+/** @typedef {import('./read.mjs').TokenFile} TokenFile */
+/** @typedef {{type:'collection-name', collection:string, message:string}|{type:'kind', roles:string[], message:string}} Question */
+/** @typedef {{project:Project|null, errors:string[], warnings:string[], questions:Question[], summary:ReturnType<typeof analyse>['summary']}} ImportResult */
+
+const WORD = /[\s._-]+/
+const parentOf = (/** @type {string} */ path) => path.split('/').slice(0, -1).join('/')
+const slug = (/** @type {string} */ text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const json = (/** @type {unknown} */ value) => JSON.stringify(value)
+const colorTokens = (/** @type {TokenFile} */ file) => [...file.tokens].filter(([, token]) => token.type === 'color')
+
+/** Theme names from mode names. Words every mode shares at the start or the
+ * end are not the theme: `color.light` is Light, `Dark Mode` is Dark.
+ * @param {string[]} modes @returns {{id:string, name:string, mode:string}[]} */
+export function themesOf(modes) {
+  const words = modes.map(mode => mode.split(WORD).filter(Boolean))
+  const same = (/** @type {(w:string[]) => string|undefined} */ pick) => words.every(w => pick(w)?.toLowerCase() === pick(words[0])?.toLowerCase())
+  let head = 0, tail = 0
+  if (modes.length > 1) {
+    const shortest = Math.min(...words.map(w => w.length))
+    while (head < shortest - 1 && same(w => w[head])) head++
+    while (tail < shortest - 1 - head && same(w => w.at(-1 - tail))) tail++
+  }
+  const used = new Set([SHARED])
+  return modes.map((mode, i) => {
+    const kept = words[i].slice(head, words[i].length - tail).join(' ') || mode
+    const base = slug(kept) || 'theme'
+    let id = base
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`
+    used.add(id)
+    return { id, name: kept.charAt(0).toUpperCase() + kept.slice(1), mode }
+  })
+}
+
+/** @param {{name:string, document:any}[]} inputs @param {{name?:string}} [options] @returns {ImportResult} */
+export function importProject(inputs, { name = 'Imported colours' } = {}) {
+  return buildProject(readDocuments(inputs), { name })
+}
+
+/** @param {TokenFile[]} files @param {{name?:string}} [options] @returns {ImportResult} */
+export function buildProject(files, { name = 'Imported colours' } = {}) {
+  const { summary, collections, target } = analyse(files)
+  const errors = summary.issues.filter(issue => issue.level === 'error').map(issue => issue.message)
+  const warnings = summary.issues.filter(issue => issue.level !== 'error').map(issue => issue.message)
+  /** @type {Question[]} */
+  const questions = []
+  const done = (/** @type {Project|null} */ project) => ({ project: errors.length ? null : project, errors: [...new Set(errors)], warnings: [...new Set(warnings)], questions, summary })
+  /** @typedef {(typeof collections)[number]} Collection */
+
+  const roleCollections = collections.filter(c => c.kind === 'roles' || c.kind === 'mixed')
+  const paletteCollections = collections.filter(c => c.kind === 'palette')
+  if (!roleCollections.length && !paletteCollections.length) {
+    errors.push('The files hold no colours.')
+    return done(null)
+  }
+  const skipped = collections.reduce((sum, c) => sum + c.other, 0)
+  if (skipped) warnings.push(`${skipped} token(s) that are not colours are left out.`)
+
+  // Themes are the modes of the role collection with most of them; with no
+  // roles, of the palette collection with most of them.
+  /** @param {TokenFile} file */
+  const keyOf = file => file.mode ?? file.name
+  const lead = (roleCollections.length ? roleCollections : paletteCollections).reduce((a, b) => b.files.length > a.files.length ? b : a)
+  const themes = lead.files.length === 1 && lead.files[0].mode === null ? [{ id: 'default', name: 'Default', mode: keyOf(lead.files[0]) }]
+    : themesOf(lead.files.map(keyOf))
+  /** A collection's file for a theme: its only file, or the one of the theme's mode. @param {Collection} c @param {typeof themes[number]} theme */
+  const fileFor = (c, theme) => c.files.length === 1 ? c.files[0] : c.files.find(file => keyOf(file) === theme.mode) ?? null
+  for (const c of collections.filter(c => c.kind !== 'other' && c.files.length > 1)) {
+    if (themes.some(theme => !fileFor(c, theme))) errors.push(`Collection ${c.id} has the modes ${c.modes.join(', ')}; the themes are ${themes.map(t => t.mode).join(', ')}.`)
+  }
+  if (errors.length) return done(null)
+
+  // Which palette file each theme reads: the one most of its roles land in.
+  /** @type {Map<string, TokenFile|null>} */
+  const themePalette = new Map()
+  const byId = new Map(collections.map(c => [c.id, c]))
+  for (const theme of themes) {
+    if (!roleCollections.length) { themePalette.set(theme.id, fileFor(lead, theme)); continue }
+    /** @type {Map<TokenFile, number>} */
+    const votes = new Map()
+    for (const set of summary.roles) {
+      const own = fileFor(/** @type {Collection} */ (byId.get(set.id)), theme)
+      const entry = set.themes.find(item => own && item.mode === keyOf(own))
+      const palette = entry?.palette ? byId.get(entry.palette) : null
+      const file = palette ? palette.files.find(f => f.mode === entry?.paletteMode) ?? (palette.files.length === 1 ? palette.files[0] : null) : null
+      if (file) votes.set(file, (votes.get(file) ?? 0) + set.count)
+    }
+    themePalette.set(theme.id, [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null)
+  }
+  const distinct = new Set([...themePalette.values()].filter(Boolean))
+  if (distinct.size === 1) for (const theme of themes) themePalette.set(theme.id, [...distinct][0])
+  else if (distinct.size > 1) for (const theme of themes) if (!themePalette.get(theme.id)) errors.push(`No palette could be told for the theme ${theme.name}: its roles do not reach one.`)
+  // The theme palette: the collections those files belong to, read as one.
+  const unit = paletteCollections.filter(c => [...distinct].some(file => c.files.includes(file)))
+  const themed = distinct.size > 1 || paletteCollections.some(c => !unit.includes(c) && c.files.length > 1)
+  /** The file a palette colour of `c` takes its value from in a theme. @param {Collection} c @param {typeof themes[number]} theme */
+  const valueFile = (c, theme) => unit.includes(c) ? /** @type {TokenFile} */ (themePalette.get(theme.id)) : fileFor(c, theme)
+  const keys = themed ? themes.map(t => t.id) : [SHARED]
+  if (errors.length) return done(null)
+
+  // Palette. A prefix every colour of a collection shares is a namespace, not
+  // a group: `colors/blue/500` is `blue/500`, so a ramp's id is its hue.
+  /** @type {Project['palette']['colors']} */
+  const colors = {}
+  /** @type {Project['palette']['groups']} */
+  const groups = []
+  /** Project paths by collection id and token path. @type {Map<string, Map<string,string>>} */
+  const paletteMap = new Map()
+  /** Palette tokens that are references are roles. @type {[Collection, string][]} */
+  const aliasesInPalettes = []
+  for (const members of [unit, ...paletteCollections.filter(c => !unit.includes(c)).map(c => [c])]) {
+    if (!members.length) continue
+    const first = members[0]
+    const analysis = summary.palettes.find(p => p.id === first.id)
+    if (!analysis) continue
+    const literal = colorTokens(first.files[0]).filter(([, token]) => !token.alias).map(([path]) => path)
+    for (const [path, token] of colorTokens(first.files[0])) if (token.alias) aliasesInPalettes.push([first, path])
+    for (const c of members) for (const file of c.files) for (const [path, token] of colorTokens(file)) {
+      if (!token.alias && !literal.includes(path)) errors.push(`${path} is only in ${keyOf(file)}; a palette colour needs a value in every theme.`)
+    }
+    const namespace = analysis.namespace
+    let strip = (/** @type {string} */ path) => namespace && path.startsWith(namespace + '/') ? path.slice(namespace.length + 1) : path
+    if (new Set(literal.map(strip)).size !== literal.length) strip = path => path
+    const map = new Map(literal.map(path => [path, strip(path)]))
+    for (const c of members) paletteMap.set(c.id, map)
+    for (const path of map.values()) if (colors[path]) errors.push(`${path} is in two palette collections.`)
+
+    const taken = new Set(groups.map(group => group.id))
+    const ramps = analysis.ramps.map(ramp => ({ ramp, id: strip(ramp.group) }))
+    for (const { ramp, id } of ramps) {
+      const base = ramp.variantOf ? ramps.find(other => other.ramp.name === ramp.variantOf?.name) : null
+      groups.push({ id, kind: 'ramp', members: ramp.steps.map(step => strip(`${ramp.group}/${step}`)),
+        ...(ramp.alpha ? { alpha: true } : {}), ...(base ? { variantOf: base.id } : {}) })
+      taken.add(id)
+    }
+    /** @type {Map<string, string[]>} */
+    const loose = new Map()
+    for (const path of analysis.loose) {
+      const parent = parentOf(strip(path))
+      loose.set(parent, [...(loose.get(parent) ?? []), strip(path)])
+    }
+    for (const [parent, paths] of loose) {
+      let id = parent || 'loose'
+      for (let n = 2; taken.has(id); n++) id = `${parent || 'loose'}-${n}`
+      taken.add(id)
+      groups.push({ id, kind: 'loose', members: paths })
+    }
+
+    for (const [path, mapped] of map) {
+      /** @type {Record<string,string>} */
+      const values = {}
+      const alphas = []
+      for (const theme of themed ? themes : themes.slice(0, 1)) {
+        const token = valueFile(first, theme)?.tokens.get(path)
+        if (!token || token.alias) { errors.push(`${path} has no value in ${theme.name}.`); continue }
+        if (!token.hex) continue // reported by the analysis: not sRGB
+        values[themed ? theme.id : SHARED] = token.hex
+        alphas.push(token.alpha)
+      }
+      if (new Set(alphas).size > 1) warnings.push(`${mapped} has a different alpha in each theme; the project keeps ${alphas[0]}.`)
+      const description = first.files[0].tokens.get(path)?.description
+      colors[mapped] = { values, ...(alphas[0] !== undefined && alphas[0] < 1 ? { alpha: alphas[0] } : {}), ...(description ? { description } : {}) }
+    }
+  }
+  if (errors.length) return done(null)
+
+  // Roles: one step of each reference, so a role that follows another role
+  // still does.
+  /** @type {Project['roles']} */
+  const roles = {}
+  /** @type {[Collection, string][]} */
+  const sources = [...roleCollections.flatMap(c => colorTokens(c.files[0]).map(([path]) => /** @type {[Collection, string]} */ ([c, path]))), ...aliasesInPalettes]
+  for (const [c, path] of sources) {
+    if (roles[path]) { errors.push(`The role ${path} is in two collections.`); continue }
+    /** @type {Record<string, Binding>} */
+    const bindings = {}
+    /** @type {Record<string, number>} */
+    const opacity = {}
+    for (const theme of themes) {
+      const file = c.kind === 'palette' ? valueFile(c, theme) : fileFor(c, theme)
+      const token = file?.tokens.get(path)
+      if (!file || !token) { errors.push(`${path} is missing in ${theme.name}.`); continue }
+      const own = () => {
+        if (!token.hex) { errors.push(`${path} (${theme.name}) has no value of its own to fall back on.`); return null }
+        if (token.alpha < 1 && token.opacity === null) opacity[theme.id] = token.alpha
+        return { value: token.hex }
+      }
+      /** @type {Binding|null} */
+      let binding = null
+      if (!token.alias) binding = own()
+      else {
+        const found = target(token, file, token.hex)
+        if (!found) continue // reported by the analysis
+        const to = found.collection
+        const expected = to.kind === 'palette' ? valueFile(to, theme) : fileFor(to, theme)
+        if (found.file && expected && found.file !== expected) {
+          warnings.push(`${path} (${theme.name}) reads ${found.path} from ${keyOf(found.file)}, not from its own theme; it keeps that colour as its own value.`)
+          binding = own()
+        } else if (to.kind === 'palette' && paletteMap.get(to.id)?.has(found.path)) binding = { palette: /** @type {string} */ (paletteMap.get(to.id)?.get(found.path)) }
+        else binding = { role: found.path }
+      }
+      if (!binding) continue
+      bindings[theme.id] = binding
+      if (token.alias && token.opacity !== null && token.opacity !== 1) opacity[theme.id] = token.opacity
+    }
+    const values = Object.values(bindings)
+    const shared = themes.length > 1 && values.length === themes.length && values.every(b => json(b) === json(values[0]))
+    const first = c.files[0].tokens.get(path)
+    const { kind } = kindOf(path, first?.scopes ?? null)
+    roles[path] = {
+      bindings: shared ? { [SHARED]: values[0] } : bindings,
+      ...(Object.keys(opacity).length ? { opacity } : {}),
+      kind,
+      ...(first?.description ? { description: first.description } : {}),
+    }
+  }
+  if (errors.length) return done(null)
+
+  /** @type {Project} */
+  const project = {
+    format: FORMAT, version: VERSION, name,
+    themes: themes.map(({ id, name }) => ({ id, name })),
+    palette: { themed, groups, colors },
+    roles,
+    rules: [],
+    source: {
+      kind: 'import',
+      format: files.some(file => file.mode !== null) ? 'figma-variables' : 'dtcg',
+      modes: Object.fromEntries(themes.map(theme => [theme.id, theme.mode])),
+      collections: summary.collections.map(({ id, name, kind, modes }) => ({ id, name, kind, modes })),
+    },
+  }
+  foldHueFamilies(project, summary.roles, themes)
+
+  const checked = validateProject(project)
+  errors.push(...checked.errors)
+  warnings.push(...checked.warnings)
+  for (const c of summary.collections.filter(c => c.kind !== 'other' && !c.name)) {
+    questions.push({ type: 'collection-name', collection: c.id, message: `The export does not name the collection read as ${c.id}: Figma names its files after modes.` })
+  }
+  const unknown = Object.entries(project.roles).filter(([, role]) => !role.kind).map(([path]) => path)
+  if (unknown.length) questions.push({ type: 'kind', roles: unknown, message: `${unknown.length} role(s) have no preview kind: neither their scopes nor their names tell it.` })
+  return done(project)
+}
+
+/** Roles repeated for every hue with one step per theme become a hue-family
+ * rule, and stop being stored, when the rule gives each of them back exactly:
+ * no description, no opacity, every binding a palette colour of its own hue
+ * (or one fixed colour). Lines covering the same hues are one rule.
+ * @param {Project} project @param {ReturnType<typeof analyse>['summary']['roles']} sets @param {{id:string, name:string}[]} themes */
+function foldHueFamilies(project, sets, themes) {
+  const ramps = new Set(project.palette.groups.filter(group => group.kind === 'ramp' && !group.alpha).map(group => group.id))
+  /** @type {Map<string, {hues:string[], lines:Record<string,Record<string,string>>, paths:string[]}>} */
+  const rules = new Map()
+  for (const family of sets.flatMap(set => set.perHue.filter(item => item.consistent))) {
+    const hues = [...family.hues].sort()
+    if (!hues.every(hue => ramps.has(hue))) continue
+    const paths = hues.map(hue => family.template.replaceAll(HUE, hue))
+    const members = paths.map(path => project.roles[path])
+    if (members.some(role => !role || role.description || role.opacity)) continue
+    /** @type {Record<string,string>} */
+    const line = {}
+    for (const theme of themes) {
+      const targets = members.map(role => {
+        const binding = role.bindings[theme.id] ?? role.bindings[SHARED]
+        return binding && 'palette' in binding ? binding.palette : null
+      })
+      const steps = new Set(targets.map((path, i) => path && parentOf(path) === hues[i] ? path.slice(hues[i].length + 1) : null))
+      if (steps.size === 1 && !steps.has(null)) line[theme.id] = `${HUE}/${[...steps][0]}`
+      else if (new Set(targets).size === 1 && targets[0]) line[theme.id] = targets[0]
+      else break
+    }
+    if (Object.keys(line).length !== themes.length) continue
+    const targets = Object.values(line)
+    const key = hues.join(',')
+    if (!rules.has(key)) rules.set(key, { hues, lines: {}, paths: [] })
+    const rule = /** @type {{hues:string[], lines:Record<string,Record<string,string>>, paths:string[]}} */ (rules.get(key))
+    rule.lines[family.template] = themes.length > 1 && targets.every(t => t === targets[0]) ? { [SHARED]: targets[0] } : line
+    rule.paths.push(...paths)
+  }
+  const used = new Set()
+  for (const rule of rules.values()) {
+    const segments = Object.keys(rule.lines)[0].split('/')
+    const base = slug(segments[segments.indexOf(HUE) - 1] ?? '') || 'family'
+    let id = base
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`
+    used.add(id)
+    project.rules.push({ id, type: 'hue-family', exclude: [...ramps].filter(hue => !rule.hues.includes(hue)), lines: rule.lines })
+    for (const path of rule.paths) delete project.roles[path]
+  }
+}
+
+/** Whether parsed JSON is a token document: some object in it has a `$value`. @param {unknown} data */
+export function isTokenDocument(data) {
+  const seen = (/** @type {unknown} */ node, depth = 0) => depth < 32 && node !== null && typeof node === 'object' && !Array.isArray(node) &&
+    ('$value' in node || Object.values(node).some(child => seen(child, depth + 1)))
+  return seen(data)
+}
+
+/** What an import made, or why it made nothing, in a sentence or two. @param {ImportResult} result */
+export function describeImport(result) {
+  const count = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`
+  if (!result.project) {
+    const shown = result.errors.slice(0, 3).join(' ')
+    return `Nothing was imported. ${shown}${result.errors.length > 3 ? ` And ${count(result.errors.length - 3, 'more problem')}.` : ''}`
+  }
+  const { project } = result
+  const made = [count(project.themes.length, 'theme'), count(Object.keys(project.palette.colors).length, 'colour'),
+    count(Object.keys(project.roles).length, 'role'), ...(project.rules.length ? [count(project.rules.length, 'hue-family rule')] : [])]
+  const open = result.questions.map(question => question.message)
+  return `New project “${project.name}”: ${made.join(', ')}.${open.length ? ` Still to settle: ${open.join(' ')}` : ''}${result.warnings.length ? ` ${count(result.warnings.length, 'warning')}: ${result.warnings[0]}${result.warnings.length > 1 ? ' …' : ''}` : ''}`
+}

@@ -28,7 +28,7 @@
   // project comes back once the owner's session is known.
   function start(source: Source, from?: Editor) {
     const next = new Editor(source)
-    next.onProject = project => addProject(project)
+    next.onProject = (project, notice) => addProject(project, notice ? { notice } : {})
     if (from) {
       next.view = from.view === 'Special' && !next.scale ? 'Palette' : from.view
       if (next.themes.some(theme => theme.id === from.theme)) next.theme = from.theme
@@ -201,8 +201,8 @@
       <Button variant="outline" tone="base" size="small" labelText="Open JSON…" hasLeadingIcon onclick={() => fileInput.click()}>
         {#snippet leadingIcon()}<Icon name="file_open" />{/snippet}
       </Button>
-      <input bind:this={fileInput} hidden type="file" accept=".json,application/json"
-        onchange={event => { void editor.loadFile(event.currentTarget.files?.[0]); event.currentTarget.value = '' }} />
+      <input bind:this={fileInput} hidden type="file" accept=".json,application/json" multiple
+        onchange={event => { void editor.loadFiles([...event.currentTarget.files ?? []]); event.currentTarget.value = '' }} />
       {#if editor.isStylos}<Button variant="outline" tone="base" size="small" labelText="Export for Figma…" onclick={() => { exporting = true }} />{/if}
       <Button variant={editor.isStylos ? 'base' : 'outline'} tone={editor.isStylos ? 'primary' : 'base'} size="small" labelText={editor.isStylos ? `Save draft · ${editor.editedCount}` : 'Download'} hasLeadingIcon state={editor.editedCount || !editor.isStylos ? 'default' : 'disabled'}
         onclick={() => { const file = editor.draftFile(); download(file.name, file.content) }}>

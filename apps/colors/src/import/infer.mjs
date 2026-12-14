@@ -1,7 +1,8 @@
 // Recognises a colour system's structure from read token files, so that a
 // project is created by confirming what was found rather than configuring it.
-// Spike for the standalone Colors work order (PLAN.md §4.4): every guess says
-// what it rests on, and nothing here is written anywhere.
+// Every guess says what it rests on, and nothing here is written anywhere:
+// `recognise` is the summary the report prints, `analyse` adds what
+// build.mjs needs to make a project of it (PLAN.md §3).
 
 import { rgb2xyz } from '../huetone/shared/colorFuncs/utils.mjs'
 import { oklch } from '../huetone/shared/colorFuncs/colorModels.mjs'
@@ -150,8 +151,9 @@ function analysePalette(file) {
   return { ramps, scale, deviations, loose, namespace: prefixes.size === 1 ? [...prefixes][0] : null, direction: majority(directions) }
 }
 
-/** @param {string} path @param {string[]|null} scopes */
-function kindOf(path, scopes) {
+/** A role's preview kind, from its Figma scopes, else from its name.
+ * @param {string} path @param {string[]|null} scopes @returns {{kind:'surface'|'text'|'border'|'shadow'|null, source:'scope'|'name'|null}} */
+export function kindOf(path, scopes) {
   const fromScopes = new Set((scopes ?? []).map(scope => SCOPE_KINDS[scope]).filter(Boolean))
   // Text colours are commonly also allowed on shapes (icons); text decides.
   if (fromScopes.has('text') && [...fromScopes].every(kind => kind === 'text' || kind === 'surface')) return { kind: 'text', source: 'scope' }
@@ -161,7 +163,11 @@ function kindOf(path, scopes) {
   return { kind: null, source: null }
 }
 
-export function recognise(/** @type {TokenFile[]} */ files) {
+export const recognise = (/** @type {TokenFile[]} */ files) => analyse(files).summary
+
+/** The summary, the collections with their files, and how a reference is followed one step.
+ * @param {TokenFile[]} files */
+export function analyse(files) {
   const issues = []
   const collections = groupCollections(files).map(collection => ({ ...collection, ...classify(collection), modes: collection.files.map(file => file.mode) }))
   const byName = new Map(collections.filter(c => c.name).map(c => [c.name, c]))
@@ -200,11 +206,13 @@ export function recognise(/** @type {TokenFile[]} */ files) {
   }
   const hues = new Set(palettes.flatMap(palette => palette.ramps.filter(ramp => !ramp.alpha).map(ramp => ramp.name)))
 
+  /** One message per collection the roles need and the import lacks. @type {Map<string, Set<string>>} */
+  const missingCollections = new Map()
   const roleSets = collections.filter(c => c.kind === 'roles' || c.kind === 'mixed').map(collection => {
     const tokens = colorTokens(collection.files[0]).map(([path]) => path)
     /** @type {Map<string, Map<string, number>>} */
     const themeTargets = new Map()
-    let unresolved = 0, literal = 0, chained = 0
+    let unresolved = 0, lacking = 0, literal = 0, chained = 0
     /** @type {Map<string, Record<string, {collection:string, path:string, file:TokenFile|null}>>} */
     const bindings = new Map()
     for (const file of collection.files) {
@@ -225,6 +233,13 @@ export function recognise(/** @type {TokenFile[]} */ files) {
           if (!next) { broken = 'missing'; break }
           found = next
         }
+        const absent = broken === 'missing' && found?.token?.alias?.collection && !byName.has(found.token.alias.collection) ? found.token.alias.collection : null
+        if (absent) {
+          unresolved++
+          lacking++
+          missingCollections.set(absent, new Set([...(missingCollections.get(absent) ?? []), path]))
+          continue
+        }
         if (broken) {
           unresolved++
           issues.push({ level: 'error', message: broken === 'cycle'
@@ -235,10 +250,9 @@ export function recognise(/** @type {TokenFile[]} */ files) {
         }
         if (!found) {
           unresolved++
-          const missing = token.alias.collection && !byName.has(token.alias.collection)
-          issues.push({ level: 'error', message: missing
-            ? `${path} (${file.mode}) refers to ${token.alias.path} in collection ${token.alias.collection}, which is not in the import; add that collection's export.`
-            : `${path} (${file.mode}) refers to ${token.alias.collection ? token.alias.collection + ':' : ''}${token.alias.path}, which the import does not contain.` })
+          const missing = token.alias.collection && !byName.has(token.alias.collection) ? token.alias.collection : null
+          if (missing) { lacking++; missingCollections.set(missing, new Set([...(missingCollections.get(missing) ?? []), path])) }
+          else issues.push({ level: 'error', message: `${path} (${file.mode}) refers to ${token.alias.collection ? token.alias.collection + ':' : ''}${token.alias.path}, which the import does not contain.` })
           continue
         }
         if (!bindings.has(path)) bindings.set(path, {})
@@ -306,7 +320,8 @@ export function recognise(/** @type {TokenFile[]} */ files) {
       perHue.push({ template, hues: [...members.keys()], modes, consistent })
     }
     const coveredHues = new Set(perHue.filter(t => t.consistent).flatMap(t => t.hues))
-    if (unresolved) issues.push({ level: 'error', message: `${collection.id}: ${unresolved} binding(s) do not resolve.` })
+    // A missing collection is said once for the whole import, below.
+    if (unresolved > lacking) issues.push({ level: 'error', message: `${collection.id}: ${unresolved} binding(s) do not resolve.` })
     return {
       id: collection.id, modes: collection.modes, count: tokens.length, literal, chained, themes, arrangement, namespace, described,
       areas: Object.fromEntries(areas), stateWords: [...stateWords], stateFamilies: stateFamilies.length,
@@ -315,9 +330,13 @@ export function recognise(/** @type {TokenFile[]} */ files) {
     }
   })
 
-  return {
+  for (const [name, paths] of missingCollections) {
+    issues.push({ level: 'error', message: `${paths.size} role(s), such as ${[...paths][0]}, refer to collection ${name}, which is not in the import; add that collection's export.` })
+  }
+  const summary = {
     files: files.length,
     collections: collections.map(({ id, name, nameSource, kind, literal, alias, other, modes }) => ({ id, name, nameSource, kind, literal, alias, other, modes })),
     palettes, roles: roleSets, issues,
   }
+  return { summary, collections, target }
 }
