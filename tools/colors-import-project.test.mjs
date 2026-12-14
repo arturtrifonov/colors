@@ -201,3 +201,44 @@ test('a fill is shown as a background when its name says so or it may fill frame
   assert.equal(kindOf('fg/default', ['TEXT_FILL', 'SHAPE_FILL']).kind, 'text')
   assert.equal(imported('shared-primitives').project.roles['bg/canvas'].kind, 'background')
 })
+
+test('every sample goes back to Figma in the layout it came from and imports again as the same project', async () => {
+  const { createProjectFigmaFiles } = await import('../apps/colors/src/figma-export.mjs')
+  for (const name of Object.keys(SAMPLES)) {
+    const first = imported(name).project
+    const files = createProjectFigmaFiles(first)
+    const again = importProject(files.map(file => ({ name: file.name, document: file.document })), { name: first.name }).project
+    assert(again, `${name} imports again`)
+    valid(again)
+    assert.deepEqual(again.figma.collections.map(c => [c.name, c.holds, c.modes]), first.figma.collections.map(c => [c.name, c.holds, c.modes]), `${name}: the same collections and modes`)
+    assert.deepEqual(again.themes, first.themes, name)
+    assert.deepEqual(again.palette, first.palette, name)
+    const a = allRoles(first), b = allRoles(again)
+    assert.deepEqual([...b.keys()].sort(), [...a.keys()].sort(), name)
+    for (const path of a.keys()) {
+      assert.equal(b.get(path).kind ?? null, a.get(path).kind ?? null, `${name}: ${path} is shown the same way`)
+      for (const theme of first.themes.map(t => t.id)) {
+        const x = resolveRole(first, path, theme, a), y = resolveRole(again, path, theme, b)
+        assert.deepEqual([y.hex, y.alpha, y.palette, y.via], [x.hex, x.alpha, x.palette, x.via], `${name}: ${path} (${theme})`)
+      }
+    }
+    assert.deepEqual(again.rules, first.rules, `${name}: the same rules`)
+  }
+})
+
+test('a project made in Colors goes to Figma in the default layout', async () => {
+  const { createProjectFigmaFiles } = await import('../apps/colors/src/figma-export.mjs')
+  const { emptyProject } = await import('../apps/colors/src/new-project.mjs')
+  const { addRole } = await import('../apps/colors/src/project.mjs')
+  let project = addRole(emptyProject('Made here'), 'bg/canvas', { palette: 'neutral/50' }, 'background')
+  project = addRole(project, 'text/body', { palette: 'neutral/900' }, 'text')
+  project.roles['text/muted'] = { bindings: { '*': { role: 'text/body' } }, opacity: { light: 0.6, dark: 0.6 }, kind: 'text' }
+  const files = createProjectFigmaFiles(project)
+  assert.deepEqual(files.map(file => [file.collection, file.mode, file.count]), [['palette', 'Value', 11], ['color', 'Light', 3], ['color', 'Dark', 3]])
+  const muted = files[1].document.text.muted
+  assert.deepEqual(muted.$extensions['com.figma.composedColor'], { colorArg: { type: 'alias', alias: { targetVariableName: 'text/body', targetVariableSetName: 'color' } }, opacityArg: { type: 'number', value: 60 } })
+  const again = importProject(files.map(file => ({ name: file.name, document: file.document }))).project
+  assert.equal(again.roles['text/muted'].bindings['*'].role, 'text/body')
+  assert.equal(resolveRole(again, 'text/muted', 'dark').alpha, 0.6)
+  assert.deepEqual(again.figma.collections.map(c => c.name), ['palette', 'color'])
+})

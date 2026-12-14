@@ -6,9 +6,9 @@
   import { roleLabel } from './role-groups.mjs'
   import type { Editor } from './editor.svelte'
 
-  import type { Rule } from './project.mjs'
+  import type { HueFamily } from './project.mjs'
 
-  let { editor, rule }: { editor: Editor; rule: Rule } = $props()
+  let { editor, rule }: { editor: Editor; rule: HueFamily } = $props()
   const scale = $derived(rule)
   const templates = $derived(Object.keys(scale.lines))
   const hues = $derived(ruleHues(editor.project, scale))

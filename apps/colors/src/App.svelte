@@ -12,6 +12,7 @@
   import { Server } from './server.svelte'
   import ChangesView from './ChangesView.svelte'
   import FigmaExport from './FigmaExport.svelte'
+  import ProjectExport from './ProjectExport.svelte'
   import ImportReview from './ImportReview.svelte'
   import PaletteView from './PaletteView.svelte'
   import ProjectBar from './ProjectBar.svelte'
@@ -264,7 +265,7 @@
       </Button>
       <input bind:this={fileInput} hidden type="file" accept=".json,application/json" multiple
         onchange={event => { void editor.loadFiles([...event.currentTarget.files ?? []]); event.currentTarget.value = '' }} />
-      {#if editor.isStylos}<Button variant="outline" tone="base" size="small" labelText="Export for Figma…" onclick={() => { exporting = true }} />{/if}
+      <Button variant="outline" tone="base" size="small" labelText="Export for Figma…" onclick={() => { exporting = true }} />
       <Button variant={editor.isStylos ? 'base' : 'outline'} tone={editor.isStylos ? 'primary' : 'base'} size="small" labelText={editor.isStylos ? `Save draft · ${editor.editedCount}` : 'Download'} hasLeadingIcon state={editor.editedCount || !editor.isStylos ? 'default' : 'disabled'}
         onclick={() => { const file = editor.draftFile(); download(file.name, file.content) }}>
         {#snippet leadingIcon()}<Icon name="download" />{/snippet}
@@ -283,7 +284,8 @@
       onCompare={(project, label) => { editor.reference = { project, label }; editor.view = 'Changes' }}
       onRestore={(project, label) => editor.restore(project, label)} />
   {/if}
-  {#if exporting && editor.isStylos}<FigmaExport {editor} onClose={() => { exporting = false }} />{/if}
+  {#if exporting && editor.isStylos}<FigmaExport {editor} onClose={() => { exporting = false }} />
+  {:else if exporting}<ProjectExport {editor} onClose={() => { exporting = false }} />{/if}
   {#if importing}
     <ImportReview inputs={importing} onClose={() => { importing = null }}
       onCreate={(project, notice) => { importing = null; addProject(project, { notice }) }} />

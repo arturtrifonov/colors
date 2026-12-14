@@ -3,7 +3,7 @@
 // lands back on the base form returns the base form, so an undone change is
 // no change at all.
 
-import { SHARED, allRoles, bindRole, groupById, lastSegment, removeColors, removeRole, setColor, setRuleLine, themeIds } from './project.mjs'
+import { SHARED, allRoles, bindRole, groupById, hueFamilies, lastSegment, removeColors, removeRole, setColor, setRuleLine, themeIds } from './project.mjs'
 
 /** @typedef {import('./project.mjs').Project} Project */
 /** @typedef {import('./project.mjs').Binding} Binding */
@@ -46,8 +46,8 @@ export function revertRole(project, base, path, theme) {
 /** @param {Project} project @param {Project} base @param {string} ruleId @param {string} template @param {string} theme @param {string} target */
 export function assignRuleLine(project, base, ruleId, template, theme, target) {
   const next = setRuleLine(project, ruleId, template, theme, target)
-  const rule = next.rules.find(item => item.id === ruleId)
-  const source = base.rules.find(item => item.id === ruleId)?.lines[template]
+  const rule = hueFamilies(next).find(item => item.id === ruleId)
+  const source = hueFamilies(base).find(item => item.id === ruleId)?.lines[template]
   // A theme's own target overrides a shared `*` one; the other themes keep it.
   rule.lines[template] = tidy(next, rule.lines[template], source)
   return next
@@ -55,11 +55,11 @@ export function assignRuleLine(project, base, ruleId, template, theme, target) {
 
 /** @param {Project} project @param {Project} base @param {string} ruleId @param {string} template @param {string} [theme] */
 export function revertRuleLine(project, base, ruleId, template, theme) {
-  const source = base.rules.find(item => item.id === ruleId)?.lines[template]
+  const source = hueFamilies(base).find(item => item.id === ruleId)?.lines[template]
   if (!source) throw new Error(`${template} is not in the opened project.`)
   if (!theme) {
     const next = structuredClone(project)
-    next.rules.find(item => item.id === ruleId).lines[template] = structuredClone(source)
+    hueFamilies(next).find(item => item.id === ruleId).lines[template] = structuredClone(source)
     return next
   }
   return assignRuleLine(project, base, ruleId, template, theme, effective(source, theme))

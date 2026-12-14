@@ -7,7 +7,7 @@
   import { readDocuments } from './import/read.mjs'
   import { buildProject, describeImport, failedImport, isTokenDocument } from './import/build.mjs'
   import type { ImportResult, Overrides } from './import/build.mjs'
-  import { KINDS, KIND_LABELS, colorValue } from './project.mjs'
+  import { KINDS, KIND_LABELS, colorValue, hueFamilies } from './project.mjs'
   import type { Project, RoleKind } from './project.mjs'
   import { readJsonFiles } from './editor.svelte'
   import type { TokenInput } from './editor.svelte'
@@ -112,7 +112,7 @@
     return [...counts]
   })
   const following = $derived(Object.values(project?.roles ?? {}).filter(role => Object.values(role.bindings).some(binding => 'role' in binding)).length)
-  const generated = $derived(project ? project.rules.reduce((sum, rule) => sum + Object.keys(rule.lines).length * (project.palette.groups.filter(g => g.kind === 'ramp' && !g.alpha && !rule.exclude.includes(g.id)).length), 0) : 0)
+  const generated = $derived(project ? hueFamilies(project).reduce((sum, rule) => sum + Object.keys(rule.lines).length * (project.palette.groups.filter(g => g.kind === 'ramp' && !g.alpha && !rule.exclude.includes(g.id)).length), 0) : 0)
   const shownErrors = $derived(result.errors.slice(0, 8))
 
   async function add(event: Event) {

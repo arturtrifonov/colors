@@ -5,7 +5,7 @@
 // themes, every source token kept, the disabled scale lines' fixed hue
 // (FND-COLOR-08) — stay checked here, by model.mjs, not by the general model.
 
-import { MODES, assignRole, assignScale, exportChanges, importAssignments, importChanges, noAssignments } from './model.mjs'
+import { MODES, assignRole, assignScale, exportChanges, importAssignments, importChanges, noAssignments, scaleKeepsHue } from './model.mjs'
 import { FORMAT, SHARED, VERSION, lastSegment } from './project.mjs'
 
 /** @typedef {import('./model.mjs').Snapshot} Snapshot */
@@ -24,6 +24,20 @@ const kindOf = (/** @type {string} */ path) => {
   const area = path.split('/')[0]
   return area === 'text' || area === 'border' || area === 'shadow' || area === 'background' ? area : 'surface'
 }
+
+/** Stylos's checks, carried by its project as rules (PLAN.md §6): every hue has
+ * the same steps, and its semantic roles are bound to palette steps. */
+export const STYLOS_CHECKS = [{ id: 'same-steps', type: 'same-steps' }, { id: 'palette-only', type: 'palette-only' }]
+/** Where Stylos goes in Figma: a palette collection per theme, the semantic
+ * roles in `color` and the special scale's in `color.special`. */
+export const STYLOS_FIGMA = { collections: [
+  { name: 'palette.light', holds: 'palette', modes: { light: 'palette.light' } },
+  { name: 'palette.dark', holds: 'palette', modes: { dark: 'palette.dark' } },
+  { name: 'color', holds: 'roles', modes: { light: 'color.light', dark: 'color.dark' } },
+  { name: 'color.special', holds: 'roles', modes: { light: 'color.light', dark: 'color.dark' }, rules: ['special'] },
+] }
+/** Only the disabled lines name a fixed colour (FND-COLOR-08). @param {string[]} templates */
+const fixedLines = templates => templates.filter(template => !scaleKeepsHue(template))
 
 /** The special scale's lines take their kind from their area, as Stylos roles do.
  * @param {string[]} templates */
@@ -88,7 +102,9 @@ export function projectFromStylosState(snapshot, palette, coordinates, assignmen
     themes: [{ id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }],
     palette: { themed: true, groups: groupsOf(palette), colors },
     roles,
-    rules: [{ id: SPECIAL, type: 'hue-family', exclude: [...scale.exclude], lines, kinds: specialKinds(Object.keys(lines)) }],
+    rules: [{ id: SPECIAL, type: 'hue-family', exclude: [...scale.exclude], lines, kinds: specialKinds(Object.keys(lines)), fixedLines: fixedLines(Object.keys(lines)) },
+      ...structuredClone(STYLOS_CHECKS)],
+    figma: structuredClone(STYLOS_FIGMA),
     source: { kind: 'stylos', fingerprint: snapshot.fingerprint, version: snapshot.version },
   }
 }
@@ -112,9 +128,14 @@ export function stylosStateFromProject(snapshot, project) {
     for (const mode of MODES) if ((role.opacity?.[mode] ?? 1) !== source.alpha[mode]) throw new Error(`A Stylos draft cannot change a role's opacity: ${path} (${mode}).`)
     if (role.description || (role.kind ?? null) !== kindOf(path)) throw new Error(`A Stylos draft records no role descriptions or kinds: ${path}.`)
   }
-  const rules = project.rules.filter(item => item.id === SPECIAL)
+  const rules = /** @type {import('./project.mjs').HueFamily[]} */ (project.rules.filter(item => item.id === SPECIAL))
   const scale = /** @type {{exclude:string[], roles:Record<string,Record<string,string>>}} */ (snapshot.specialScale)
-  if (project.rules.length !== 1 || rules.length !== 1 || rules[0].type !== 'hue-family') throw new Error('A Stylos project has exactly its special scale as a rule.')
+  // Its checks may be absent from a project kept before they were rules, but not changed.
+  const checks = project.rules.filter(item => item.id !== SPECIAL)
+  if (checks.some(item => !STYLOS_CHECKS.some(check => JSON.stringify(check) === JSON.stringify(item)))) throw new Error('A Stylos draft cannot change its rules.')
+  if (rules.length !== 1 || rules[0].type !== 'hue-family') throw new Error('A Stylos project has its special scale as a rule.')
+  if (rules[0].fixedLines && JSON.stringify(rules[0].fixedLines) !== JSON.stringify(fixedLines(Object.keys(rules[0].lines)))) throw new Error('A Stylos draft cannot change which special scale lines name a fixed colour.')
+  if (project.figma && JSON.stringify(project.figma) !== JSON.stringify(STYLOS_FIGMA)) throw new Error('A Stylos draft records no Figma layout of its own.')
   if (JSON.stringify(rules[0].kinds ?? {}) !== JSON.stringify(specialKinds(Object.keys(rules[0].lines)))) throw new Error('A Stylos draft records no kinds of special scale lines: they follow their area.')
   if (JSON.stringify([...rules[0].exclude].sort()) !== JSON.stringify([...scale.exclude].sort())) throw new Error('A Stylos draft cannot change which hues the special scale excludes.')
   const templates = Object.keys(rules[0].lines)

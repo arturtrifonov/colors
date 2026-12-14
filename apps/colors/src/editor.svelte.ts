@@ -7,7 +7,7 @@ import { wcagContrast } from './huetone/shared/color'
 import { spaceName } from './huetone/shared/types'
 import type { LCH } from './huetone/shared/types'
 import { colorCss } from './model.mjs'
-import { FORMAT, addRamp, addRole, addStep, allRoles, colorValue, diffProjects, groupById, lastSegment, removeRole, resolveRole, setColor } from './project.mjs'
+import { FORMAT, addRamp, addRole, addStep, allRoles, colorValue, diffProjects, groupById, hueFamilies, lastSegment, removeRole, resolveRole, setColor } from './project.mjs'
 import type { Binding, Project, RoleKind } from './project.mjs'
 import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine, setRoleKind } from './session.mjs'
 import { stylosChangesFromProject, stylosStateFromProject } from './stylos-project.mjs'
@@ -185,9 +185,9 @@ export class Editor {
 
   /** The project's hue-family rules, shown in the Families view; Stylos has
    * one, its special scale. */
-  rules = $derived(this.project.rules.filter(rule => rule.type === 'hue-family'))
+  rules = $derived(hueFamilies(this.project))
   scale = $derived(this.rules[0] ?? null)
-  private ruleById = (id: string) => this.project.rules.find(rule => rule.id === id)!
+  private ruleById = (id: string) => this.rules.find(rule => rule.id === id)!
   scaleTarget = (ruleId: string, template: string, theme: string): string => {
     const lines = this.ruleById(ruleId).lines[template]
     return lines[theme] ?? lines['*']

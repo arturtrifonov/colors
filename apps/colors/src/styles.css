@@ -237,3 +237,4 @@ main { width: 100%; max-width: 1900px; padding: 20px 24px 40px; margin: 0 auto; 
 .projects-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--stylos-dimension-gap-g-0_250); }
 .projects-rename { display: flex; align-items: center; gap: var(--stylos-dimension-gap-g-0_500); }
 .projects-problem { color: var(--stylos-color-text-danger); }
+.export-window { width: 100%; }

@@ -18,10 +18,22 @@
 /** Lines of roles repeated for every hue group. A target is a palette path in
  * which `{hue}` stands for the group, or a fixed path. Bindings and rule targets
  * keyed `*` apply to every theme that has none of its own. A line may name the
- * preview kind its roles take, by template.
- * @typedef {{id:string, type:'hue-family', exclude:string[], lines:Record<string,Record<string,string>>, kinds?:Record<string,RoleKind>}} Rule */
+ * preview kind its roles take, by template. When `fixedLines` is given, only
+ * the lines it names may target a fixed colour; every other line keeps its
+ * own hue (Stylos's FND-COLOR-08).
+ * @typedef {{id:string, type:'hue-family', exclude:string[], lines:Record<string,Record<string,string>>, kinds?:Record<string,RoleKind>, fixedLines?:string[]}} HueFamily */
+/** Checks a project may carry (PLAN.md §6): every opaque ramp has the same
+ * steps; every authored role binds to a palette step.
+ * @typedef {{id:string, type:'same-steps'}|{id:string, type:'palette-only'}} Check */
+/** @typedef {HueFamily|Check} Rule */
+/** Where a project goes in Figma (PLAN.md §6): its variable collections, the
+ * mode each theme takes in each (`*` for a shared palette's one mode), and what
+ * each holds. A palette collection holds the groups it names, or all; a role
+ * collection the roles it names and those its rules make, or all the rest.
+ * @typedef {{name:string, holds:'palette'|'roles', modes:Record<string,string>, groups?:string[], roles?:string[], rules?:string[]}} FigmaCollection */
+/** @typedef {{collections:FigmaCollection[]}} FigmaLayout */
 /** @typedef {{themed:boolean, groups:Group[], colors:Record<string,Color>}} Palette */
-/** @typedef {{format:'colors-project', version:1, name:string, themes:Theme[], palette:Palette, roles:Record<string,Role>, rules:Rule[], source?:Record<string,unknown>}} Project */
+/** @typedef {{format:'colors-project', version:1, name:string, themes:Theme[], palette:Palette, roles:Record<string,Role>, rules:Rule[], figma?:FigmaLayout, source?:Record<string,unknown>}} Project */
 /** @typedef {{path:string, hex:string, alpha:number, palette:string|null, via:string[], generated:string|null}} Resolved */
 
 export const FORMAT = 'colors-project'
@@ -49,6 +61,9 @@ export function colorValue(project, path, theme) {
 
 /** @param {Project} project @param {string} id */
 export const groupById = (project, id) => project.palette.groups.find(group => group.id === id) ?? null
+
+/** The project's hue-family rules. @param {Project} project @returns {HueFamily[]} */
+export const hueFamilies = project => /** @type {HueFamily[]} */ (project.rules.filter(rule => rule.type === 'hue-family'))
 
 /** Hue groups a hue-family rule applies to: opaque ramps not excluded. @param {Project} project @param {Rule} rule */
 export function ruleHues(project, rule) {
@@ -135,8 +150,10 @@ export function validateProject(project) {
   const stepSets = new Map()
   for (const ramp of ramps) { const set = ramp.members.map(lastSegment).join(','); stepSets.set(set, [...(stepSets.get(set) ?? []), ramp.id]) }
   if (stepSets.size > 1) {
+    // A project whose rules ask every ramp to have the same steps refuses what is otherwise a warning.
+    const strict = project.rules.some(rule => rule.type === 'same-steps')
     const common = [...stepSets].sort((a, b) => b[1].length - a[1].length)[0][0]
-    for (const [set, ids] of stepSets) if (set !== common) warnings.push(`${ids.join(', ')} ${ids.length === 1 ? 'has' : 'have'} different steps from the other ramps.`)
+    for (const [set, ids] of stepSets) if (set !== common) (strict ? errors : warnings).push(`${ids.join(', ')} ${ids.length === 1 ? 'has' : 'have'} different steps from the other ramps.`)
   }
   const roles = allRoles(project)
   for (const [path, role] of Object.entries(project.roles)) {
@@ -150,8 +167,23 @@ export function validateProject(project) {
     for (const theme of themes) if (!role.bindings[theme] && !role.bindings[SHARED]) errors.push(`${path} has no binding in ${theme}.`)
     for (const [theme, opacity] of Object.entries(role.opacity ?? {})) if (!(opacity >= 0 && opacity <= 1)) errors.push(`${path} has an opacity outside 0–1 in ${theme}.`)
   }
+  if (new Set(project.rules.map(rule => rule.id)).size !== project.rules.length) errors.push('Rules need distinct ids.')
   for (const rule of project.rules) {
+    if (rule.type === 'same-steps') continue
+    if (rule.type === 'palette-only') {
+      for (const [path, role] of Object.entries(project.roles)) for (const [theme, binding] of Object.entries(role.bindings)) {
+        if (!('palette' in binding)) errors.push(`${path} (${theme}) must be bound to a palette step: rule ${rule.id}.`)
+      }
+      continue
+    }
     if (rule.type !== 'hue-family') { errors.push(`Rule ${rule.id} has an unknown type.`); continue }
+    if (rule.fixedLines) {
+      for (const template of rule.fixedLines) if (!own(rule.lines, template)) errors.push(`${rule.id}: ${template} may name a fixed colour but is not a line.`)
+      for (const [template, targets] of Object.entries(rule.lines)) {
+        if (rule.fixedLines.includes(template)) continue
+        for (const [theme, target] of Object.entries(targets)) if (!target.startsWith(`${HUE}/`)) errors.push(`${template} (${theme}) must keep its own hue: rule ${rule.id}.`)
+      }
+    }
     for (const [template, kind] of Object.entries(rule.kinds ?? {})) {
       if (!own(rule.lines, template)) errors.push(`${rule.id}: ${template} has a kind but is not a line.`)
       if (!KINDS.includes(kind)) errors.push(`${rule.id}: ${template} has an unknown kind.`)
@@ -163,6 +195,13 @@ export function validateProject(project) {
         const path = target.replaceAll(HUE, hue)
         if (!own(colors, path)) errors.push(`${rule.id}: ${template} (${theme}) needs ${path}, which the palette does not have.`)
       }
+    }
+  }
+  for (const collection of project.figma?.collections ?? []) {
+    if (!collection.name?.trim() || !['palette', 'roles', 'both'].includes(collection.holds)) errors.push('Each Figma collection needs a name and holds a palette, roles or both.')
+    for (const [key, mode] of Object.entries(collection.modes ?? {})) {
+      if (key !== SHARED && !themes.includes(key)) errors.push(`Figma collection ${collection.name} gives a mode to ${key}, which is not a theme.`)
+      if (!String(mode).trim()) errors.push(`Figma collection ${collection.name} needs mode names.`)
     }
   }
   if (!errors.length) for (const [path] of roles) for (const theme of themes) {
@@ -211,7 +250,7 @@ export function bindRole(project, path, theme, binding) {
 /** @param {Project} project @param {string} ruleId @param {string} template @param {string} theme @param {string} target */
 export function setRuleLine(project, ruleId, template, theme, target) {
   const next = clone(project)
-  const rule = next.rules.find(item => item.id === ruleId)
+  const rule = hueFamilies(next).find(item => item.id === ruleId)
   if (!rule || !own(rule.lines, template)) throw new Error(`Unknown rule line: ${ruleId} ${template}.`)
   rule.lines[template][theme] = target
   return next
