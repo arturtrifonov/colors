@@ -175,6 +175,7 @@ export function analyse(files) {
 
   for (const file of files) for (const [path, token] of file.tokens) {
     if (token.type === 'color' && token.colorSpace && token.colorSpace !== 'srgb') issues.push({ level: 'error', message: `${path} (${file.mode}) is in ${token.colorSpace}; only sRGB reads as HEX.` })
+    else if (token.type === 'color' && !token.alias && !token.hex) issues.push({ level: 'error', message: `${path} (${file.mode ?? file.name}) has a colour value that cannot be read.` })
   }
   for (const collection of collections.filter(c => c.kind === 'mixed')) {
     issues.push({ level: 'warning', message: `Collection ${collection.id} mixes ${collection.literal} literal colours with ${collection.alias} aliases.` })

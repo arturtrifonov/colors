@@ -136,10 +136,13 @@ were stated there before they were built.
    is recognised again with every answer kept. Recognition is cached by the set
    of files, so an answer does not read them again.
 5. **Collection names are kept** in `project.source.collections`, for the
-   export of step 6.
+   export of step 6. The window holds a name against the collection's files,
+   not its position, so it stays with that collection when files change.
 6. **The window keeps no state.** Closed, the import starts over.
 
-The window lists each file with the collection and mode it was read as, takes
+A file that is JSON but cannot be read or recognised is a problem the window
+shows, with its name, like any other. The window lists each file with the
+collection and mode it was read as, takes
 more files or removes one, and shows what stops the import above everything
 else; then the project and theme names, the collections, the palette's groups
 with their swatches and notes, the roles by area with the per-hue families, the

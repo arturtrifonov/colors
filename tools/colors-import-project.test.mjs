@@ -183,3 +183,11 @@ test('the files are listed with the collection each was read as', () => {
     ['palette.light.tokens.json', 'palette.light'], ['palette.dark.tokens.json', 'palette.dark'],
     ['Light Mode.tokens.json', 'collection-3'], ['Dark Mode.tokens.json', 'collection-3']])
 })
+
+test('a malformed colour value is a problem of the import, not a failure of the reader', () => {
+  const bad = [{ name: 'bad.json', document: { color: { $type: 'color', $value: { components: null } }, other: { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 'x', 0] } } } }]
+  const { project, errors } = importProject(bad)
+  assert.equal(project, null)
+  assert(errors.includes('color (bad.json) has a colour value that cannot be read.'))
+  assert(errors.includes('other (bad.json) has a colour value that cannot be read.'))
+})

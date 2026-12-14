@@ -5,8 +5,8 @@
   // recognises the set again and keeps every answer given.
   import { Accordion, AlertInline, ButtonIcon, DropdownItemDefault, Icon, InputText, Modal, Select, ToggleLabel, Uploader } from '@stylos/ui'
   import { readDocuments } from './import/read.mjs'
-  import { buildProject, describeImport, isTokenDocument } from './import/build.mjs'
-  import type { Overrides } from './import/build.mjs'
+  import { buildProject, describeImport, failedImport, isTokenDocument } from './import/build.mjs'
+  import type { ImportResult, Overrides } from './import/build.mjs'
   import { colorValue } from './project.mjs'
   import type { Project, RoleKind } from './project.mjs'
   import { readJsonFiles } from './editor.svelte'
@@ -25,15 +25,43 @@
   let fileProblem = $state('')
   let name = $state(`Imported ${today}`)
   let themeNames = $state<Record<string, string>>({})
-  let collectionNames = $state<Record<string, string>>({})
+  // A collection's name is kept against each of its files, not its position:
+  // unnamed collections are numbered in order, so removing one renumbers the rest.
+  let namesByFile = $state<Record<string, string>>({})
   let kinds = $state<Record<string, RoleKind>>({})
   let keepRoles = $state<string[]>([])
 
-  const files = $derived(readDocuments(inputs))
+  // Malformed files must not take the window down: what cannot be read or
+  // recognised is shown as a problem, with the file it came from.
+  const reading = $derived.by(() => {
+    const problems: string[] = []
+    const read = inputs.flatMap(input => {
+      try { return readDocuments([input]) } catch (error) { problems.push(`${input.name} could not be read: ${(error as Error).message}`); return [] }
+    })
+    return { files: read, problems }
+  })
+  const files = $derived(reading.files)
+  function attempt(answers: Overrides): ImportResult {
+    if (reading.problems.length) return failedImport(inputs.map(input => input.name), reading.problems)
+    try { return buildProject(files, answers) }
+    catch (error) { return failedImport(inputs.map(input => input.name), [`The files could not be recognised: ${(error as Error).message}`]) }
+  }
+  // What was recognised before any name or kind was answered: what was asked,
+  // so an answered role stays in view, and which files each collection holds.
+  const baseline = $derived(attempt({ keepRoles }))
+  const asked = $derived(baseline.questions)
+  const collectionFiles = (id: string) => baseline.files.filter(file => file.collection === id).map(file => file.name)
+  const collectionNames = $derived(Object.fromEntries(baseline.summary.collections.flatMap(c => {
+    const answer = collectionFiles(c.id).map(file => namesByFile[file]).find(text => text !== undefined)
+    return answer === undefined ? [] : [[c.id, answer]]
+  })))
+  function nameCollection(id: string, text: string) {
+    const next = { ...namesByFile }
+    for (const file of collectionFiles(id)) next[file] = text
+    namesByFile = next
+  }
   const overrides = $derived<Overrides>({ name, themes: themeNames, collections: collectionNames, kinds, keepRoles })
-  const result = $derived(buildProject(files, overrides))
-  // What was asked before any kind was answered, so an answered role stays in view with its answer.
-  const asked = $derived(buildProject(files, { keepRoles }).questions)
+  const result = $derived(attempt(overrides))
   const project = $derived(result.project)
   const summary = $derived(result.summary)
   const open = $derived(result.questions.reduce((sum, q) => sum + (q.type === 'kind' ? q.roles.length + q.lines.length : 1), 0))
@@ -170,7 +198,7 @@
                   {#if unnamed.has(collection.id) && collection.kind !== 'other'}
                     <InputText size="extra small" labelText="Name" hasLabel={false} accessibleName={`Name of ${collection.id}`} hasPlaceholder
                       placeholderText={`${collection.id} — name not in the export`}
-                      bind:value={() => collectionNames[collection.id] ?? '', text => { collectionNames = { ...collectionNames, [collection.id]: text } }} />
+                      bind:value={() => collectionNames[collection.id] ?? '', text => nameCollection(collection.id, text)} />
                   {:else}<code>{collection.name ?? collection.id}</code>{/if}
                 </th>
                 <td>{collection.kind === 'other' ? 'no colours (left out)' : `${collection.literal} colours, ${collection.alias} references`}</td>

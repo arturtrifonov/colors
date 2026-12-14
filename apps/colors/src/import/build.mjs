@@ -372,6 +372,14 @@ function foldHueFamilies(project, sets, themes, answers) {
   return families
 }
 
+/** The result of an import that could not be recognised at all: the review
+ * shows the problem in place of what was recognised.
+ * @param {string[]} names @param {string[]} errors @returns {ImportResult} */
+export function failedImport(names, errors) {
+  return { project: null, errors, warnings: [], questions: [], summary: { files: names.length, collections: [], palettes: [], roles: [], issues: [] },
+    files: names.map(name => ({ name, mode: null, collection: null })), themes: [], families: [] }
+}
+
 /** Whether parsed JSON is a token document: some object in it has a `$value`. @param {unknown} data */
 export function isTokenDocument(data) {
   const seen = (/** @type {unknown} */ node, depth = 0) => depth < 32 && node !== null && typeof node === 'object' && !Array.isArray(node) &&
