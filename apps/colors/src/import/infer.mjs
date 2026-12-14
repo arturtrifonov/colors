@@ -13,12 +13,14 @@ import { oklch } from '../huetone/shared/colorFuncs/colorModels.mjs'
 const NUMBER = /^\d+(?:\.\d+)?$/
 const STATES = ['default', 'rest', 'hover', 'hovered', 'active', 'pressed', 'focus', 'focused', 'selected', 'checked', 'visited', 'disabled']
 // `STROKE` is not in Figma's documented scope list but appears in real exports.
-const SCOPE_KINDS = { TEXT_FILL: 'text', STROKE_COLOR: 'border', STROKE: 'border', EFFECT_COLOR: 'shadow', FRAME_FILL: 'surface', SHAPE_FILL: 'surface', ALL_FILLS: 'surface' }
+const SCOPE_KINDS = { TEXT_FILL: 'text', STROKE_COLOR: 'border', STROKE: 'border', EFFECT_COLOR: 'shadow', FRAME_FILL: 'fill', SHAPE_FILL: 'fill', ALL_FILLS: 'fill' }
+const BACKGROUND = /^(bg|background|backgrounds|canvas|page)(-.*)?$/
 const NAME_KINDS = [
   ['shadow', /^(shadow|elevation|scrim)$/],
   ['border', /^(border|stroke|outline|divider|separator)(-.*)?$/],
   ['text', /^(text|fg|foreground|icon|on-.+|ink|label)$/],
-  ['surface', /^(bg|background|surface|fill|container|canvas|backdrop|layer)(-.*)?$/],
+  ['background', BACKGROUND],
+  ['surface', /^(surface|fill|container|backdrop|layer)(-.*)?$/],
 ]
 
 /** OKLCH lightness 0–100 of an sRGB hex. @param {string} hex */
@@ -151,13 +153,19 @@ function analysePalette(file) {
   return { ramps, scale, deviations, loose, namespace: prefixes.size === 1 ? [...prefixes][0] : null, direction: majority(directions) }
 }
 
-/** A role's preview kind, from its Figma scopes, else from its name.
- * @param {string} path @param {string[]|null} scopes @returns {{kind:'surface'|'text'|'border'|'shadow'|null, source:'scope'|'name'|null}} */
+/** A role's preview kind — how its colour is shown — from its Figma scopes,
+ * else from its name. A fill is shown as a background when its name says so or
+ * it may fill frames only, and as a button otherwise.
+ * @param {string} path @param {string[]|null} scopes @returns {{kind:import('../project.mjs').RoleKind|null, source:'scope'|'name'|null}} */
 export function kindOf(path, scopes) {
   const fromScopes = new Set((scopes ?? []).map(scope => SCOPE_KINDS[scope]).filter(Boolean))
   // Text colours are commonly also allowed on shapes (icons); text decides.
-  if (fromScopes.has('text') && [...fromScopes].every(kind => kind === 'text' || kind === 'surface')) return { kind: 'text', source: 'scope' }
-  if (fromScopes.size === 1) return { kind: [...fromScopes][0], source: 'scope' }
+  if (fromScopes.has('text') && [...fromScopes].every(kind => kind === 'text' || kind === 'fill')) return { kind: 'text', source: 'scope' }
+  if (fromScopes.size === 1 && fromScopes.has('fill')) {
+    if (path.toLowerCase().split('/').some(segment => BACKGROUND.test(segment))) return { kind: 'background', source: 'name' }
+    return { kind: scopes?.every(scope => scope === 'FRAME_FILL') ? 'background' : 'surface', source: 'scope' }
+  }
+  if (fromScopes.size === 1) return { kind: /** @type {any} */ ([...fromScopes][0]), source: 'scope' }
   const segments = path.toLowerCase().split('/').reverse()
   for (const segment of segments) for (const [kind, pattern] of NAME_KINDS) if (pattern.test(segment)) return { kind, source: 'name' }
   return { kind: null, source: null }

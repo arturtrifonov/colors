@@ -191,3 +191,13 @@ test('a malformed colour value is a problem of the import, not a failure of the 
   assert(errors.includes('color (bad.json) has a colour value that cannot be read.'))
   assert(errors.includes('other (bad.json) has a colour value that cannot be read.'))
 })
+
+test('a fill is shown as a background when its name says so or it may fill frames only, as a button otherwise', async () => {
+  const { kindOf } = await import('../apps/colors/src/import/infer.mjs')
+  assert.equal(kindOf('bg/canvas', ['FRAME_FILL', 'SHAPE_FILL']).kind, 'background')
+  assert.equal(kindOf('app/background/editor', ['ALL_SCOPES']).kind, 'background')
+  assert.equal(kindOf('panel/base', ['FRAME_FILL']).kind, 'background')
+  assert.equal(kindOf('action/primary/default', ['FRAME_FILL', 'SHAPE_FILL']).kind, 'surface')
+  assert.equal(kindOf('fg/default', ['TEXT_FILL', 'SHAPE_FILL']).kind, 'text')
+  assert.equal(imported('shared-primitives').project.roles['bg/canvas'].kind, 'background')
+})

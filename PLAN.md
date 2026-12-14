@@ -162,6 +162,17 @@ roles first, then projects.
    that needs them. A Stylos draft refuses them, as its format records neither.
 3. **Restoring a revision makes it the draft**; history is not rewritten.
 4. **Renaming themes and collections in the editor is not in this step.**
+5. **A preview kind is how a colour is shown, not what the role means —
+   owner decision, 2026-12-15**, taken when the review showed Stylos's
+   backgrounds previewed as buttons. What a role is for, the system says;
+   Colors only chooses how to show its colour: as a background, a button (a
+   surface), text, a border or a shadow. `background` joins the kinds; the value
+   stays optional and `colors-project` stays version 1. The interface names the
+   kinds by how they are shown — Background, Button, Text, Border, Shadow.
+   Stylos's `background/*` roles and special lines are backgrounds; on import a
+   fill is a background when a segment of its path is `bg`, `background`,
+   `canvas` or `page`, or it may fill frames only, and a button otherwise.
+   Previews stand on the roles shown as backgrounds.
 
 ### Roles of any project — built
 
@@ -171,7 +182,7 @@ roles first, then projects.
   order of states; words every family of a section starts with (Stylos's
   `special/`) name none of them.
 - **Previews follow each role's kind**, Stylos's too; a role without one is a
-  surface. A surface is written in the sample ink that contrasts more with it,
+  button (a surface). A surface is written in the sample ink that contrasts more with it,
   or the disabled ink on a disabled state. Outside Stylos the samples are the
   first surface and text roles and, as the inverted ink, the text role furthest
   in lightness from the first.

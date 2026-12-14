@@ -146,11 +146,13 @@ export class Editor {
   }
   kindOf = (path: string) => this.roleMap.get(path)?.kind ?? null
   hasRole = (path: string) => this.roleMap.has(path)
-  /** Roles a preview can stand on: Stylos's backgrounds, or a project's surfaces. */
+  /** Roles a preview can stand on: those shown as a background, else the
+   * project's buttons (surfaces). */
   grounds = $derived.by(() => {
-    const backgrounds = this.roles.filter(role => role.path.startsWith('background/'))
+    const backgrounds = this.roles.filter(role => this.roleMap.get(role.path)?.kind === 'background')
     return backgrounds.length ? backgrounds : this.roles.filter(role => this.roleMap.get(role.path)?.kind === 'surface' && !role.generated)
   })
+
   /** The roles previews draw samples with; Stylos names first, then by kind:
    * the first surface and text role, and as the inverted ink the text role
    * that differs most from the first in lightness. */

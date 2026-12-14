@@ -6,11 +6,11 @@
   import { wcagContrast } from './huetone/shared/color'
   import StepPicker from './StepPicker.svelte'
   import type { Editor, RoleItem } from './editor.svelte'
+  import { KINDS, KIND_LABELS } from './project.mjs'
   import type { RoleKind } from './project.mjs'
 
   let { editor, role, comparePath }: { editor: Editor; role: RoleItem; comparePath: string } = $props()
   type Mode = 'palette' | 'role' | 'value'
-  const KINDS: RoleKind[] = ['surface', 'text', 'border', 'shadow']
   const NONE = 'none'
   const HEX = /^#[0-9a-f]{6}$/i
   const edited = $derived(editor.roleEdited(role.path))
@@ -45,7 +45,7 @@
     if (HEX.test(hex)) { editor.bindRoleTo(role.path, theme, { value: hex.toLowerCase() }); return }
     typed = { ...typed, [theme]: { text, against: current(theme) } }
   }
-  const kindLabel = (value: string) => value === NONE ? 'No kind' : value.charAt(0).toUpperCase() + value.slice(1)
+  const kindLabel = (value: string) => value === NONE ? 'No kind' : KIND_LABELS[value as RoleKind] ?? value
 </script>
 
 <aside class="inspector role-inspector" aria-label="Selected role">

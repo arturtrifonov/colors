@@ -10,7 +10,10 @@
  * @typedef {{values:Record<string,string>, alpha?:number, coordinates?:Record<string,Coordinate>, description?:string}} Color */
 /** @typedef {{id:string, kind:'ramp'|'loose', members:string[], alpha?:boolean, variantOf?:string|null}} Group */
 /** @typedef {{palette:string}|{role:string}|{value:string}} Binding */
-/** @typedef {'surface'|'text'|'border'|'shadow'} RoleKind */
+/** How a role's colour is shown — a preview kind, not what the role means,
+ * which is the system's to say: as a background, a button (a surface), text,
+ * a border or a shadow.
+ * @typedef {'background'|'surface'|'text'|'border'|'shadow'} RoleKind */
 /** @typedef {{bindings:Record<string,Binding>, opacity?:Record<string,number>, kind?:RoleKind|null, description?:string}} Role */
 /** Lines of roles repeated for every hue group. A target is a palette path in
  * which `{hue}` stands for the group, or a fixed path. Bindings and rule targets
@@ -26,7 +29,10 @@ export const VERSION = 1
 export const SHARED = '*'
 export const HUE = '{hue}'
 const HEX = /^#[0-9a-f]{6}$/
-const KINDS = ['surface', 'text', 'border', 'shadow']
+/** @type {RoleKind[]} */
+export const KINDS = ['background', 'surface', 'text', 'border', 'shadow']
+/** What the interface calls each kind: the way it is shown. */
+export const KIND_LABELS = { background: 'Background', surface: 'Button', text: 'Text', border: 'Border', shadow: 'Shadow' }
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
 
 export const themeIds = (/** @type {Project} */ project) => project.themes.map(theme => theme.id)

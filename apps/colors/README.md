@@ -45,17 +45,18 @@ npm run check           # svelte-check
   from the role's path, a prefix every role shares skipped as a namespace, and a
   family whose roles are state words (default, hover, pressed, disabled…) as a
   row with a column per state. In context previews follow each role's preview
-  kind: surfaces as tiles, written in whichever sample ink reads better on them,
-  borders as borders, text as text and shadows with their real opacity; a role
-  without a kind previews as a surface. Swatches shows the resolved colours.
+  kind — how its colour is shown, not what the role means: backgrounds behind a
+  tile, buttons (surfaces) as tiles written in whichever sample ink reads better
+  on them, borders as borders, text as text and shadows with their real
+  opacity; a role without a kind is shown as a button. Swatches shows the resolved colours.
   Contrast ratios compare the selected pair of opaque colours; they do not
   establish component or interface accessibility. Translucent pairs have no
   ratio until a compositing context is defined.
 - **Semantic roles are reassigned here.** Choosing a role opens its bindings for
   every theme: pick a hue, then a step, separately per theme (FND-COLOR-05).
   Any palette step qualifies, including new rows and steps. Outside Stylos a
-  role may instead follow another role or keep its own value, and its preview
-  kind is set here; its description is shown. A binding that would close a
+  role may instead follow another role or keep its own value, and how it is
+  shown — Background, Button, Text, Border or Shadow — is set here; its description is shown. A binding that would close a
   cycle is refused. The role's opacity stays as it is. A new step or row a
   reassigned role uses cannot be removed until the role moves elsewhere. A
   Stylos draft records palette steps only, so Stylos roles keep the step picker.

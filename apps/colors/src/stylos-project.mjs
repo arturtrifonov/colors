@@ -19,9 +19,10 @@ export const SPECIAL = 'special'
 const strip = (/** @type {string} */ ref) => ref.startsWith(PALETTE) ? ref.slice(PALETTE.length) : ref
 /** Stylos writes one shared reference as `default`; the project writes `*`. */
 const fromStylosRef = (/** @type {Record<string,string>} */ ref) => Object.fromEntries(Object.entries(ref).map(([mode, target]) => [mode === 'default' ? SHARED : mode, strip(target)]))
+/** A Stylos role is shown by its area: backgrounds as a background, surfaces as buttons. */
 const kindOf = (/** @type {string} */ path) => {
   const area = path.split('/')[0]
-  return area === 'text' || area === 'border' || area === 'shadow' ? area : 'surface'
+  return area === 'text' || area === 'border' || area === 'shadow' || area === 'background' ? area : 'surface'
 }
 
 /** The special scale's lines take their kind from their area, as Stylos roles do.
