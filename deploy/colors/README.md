@@ -16,9 +16,9 @@ Its route/session/storage contract is in
 Build and package locally:
 
 ```sh
-npm run colors:build
-npm run colors:server:build
-node tools/package-colors-host.mjs
+npm run build
+npm run server:build
+npm run host:package
 ```
 
 Only `build/colors-host/` is uploaded to `/home/deploy/stylos-colors/`. The host builds

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Spike (PLAN.md §4.4): report what Colors recognises in a token export.
 //
-//   npm run colors:import-report -- "Light.tokens.json" "Dark.tokens.json" …
-//   npm run colors:import-report -- path/to/export-folder
-//   npm run colors:import-report -- --sample tonal      (or --samples for all)
+//   npm run import:report -- "Light.tokens.json" "Dark.tokens.json" …
+//   npm run import:report -- path/to/export-folder
+//   npm run import:report -- --sample tonal      (or --samples for all)
 //   add --json for the raw result
 //
 // Read-only: nothing is written.

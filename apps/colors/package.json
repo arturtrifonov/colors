@@ -10,7 +10,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@stylos/ui": "*",
+    "@stylos/ui": "github:arturtrifonov/stylos#45a9c9bb91a88d19cb347b07cf753bf987a90264",
     "apca-w3": "^0.1.9",
     "chroma-js": "^2.6.0",
     "comlink": "^4.4.2",

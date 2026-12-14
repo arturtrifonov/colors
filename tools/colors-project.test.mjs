@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildColorsSnapshot } from './build-colors-data.mjs'
+import { stylosSnapshot } from './stylos-snapshot.mjs'
 import { addHue, addStep as addStylosStep, assignRole, assignScale, createDraft, exportChanges, noAssignments, resolveRole as resolveStylosRole, withDraftRoles } from '../apps/colors/src/model.mjs'
 import {
   SHARED, addRamp, addStep, allRoles, bindRole, colorValue, diffProjects, removeColors, resolveRole, setColor, setRuleLine, validateProject,
 } from '../apps/colors/src/project.mjs'
 import { SPECIAL, projectFromSnapshot, projectFromStylosChanges, stylosChangesFromProject } from '../apps/colors/src/stylos-project.mjs'
 
-const snapshot = buildColorsSnapshot(new URL('../', import.meta.url).pathname)
+const snapshot = stylosSnapshot()
 const stylos = projectFromSnapshot(snapshot)
 
 test('Stylos reads in as a valid project with its special scale as a rule', () => {

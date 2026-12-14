@@ -22,15 +22,18 @@ The server has its own revision history and rejects stale saves from other tabs.
 
 ```sh
 npm install
-npm run colors          # http://127.0.0.1:4175/
-npm run colors:build    # apps/colors/dist/, deployable at any subpath
-npm run colors:check    # svelte-check
+npm run dev             # http://127.0.0.1:4175/, on the published Stylos snapshot
+npm run dev:offline     # the same, on the pinned copy in tools/fixtures/
+npm run build           # apps/colors/dist/, deployable at any subpath
+npm run check           # svelte-check
 ```
 
 ## First slice
 
-- The snapshot is built by `tools/build-colors-data.mjs` through the existing
-  canonical loader, including the generated special roles. No HEX is transcribed.
+- The snapshot is built by Stylos from its canonical tokens, including the
+  generated special roles, and published at
+  `https://stylos.arturtrifonov.com/colors/stylos.json`; `tools/stylos-snapshot.mjs`
+  fetches it when Colors is built. No HEX is transcribed.
 - Palette edits preserve existing token paths, both independent themes and the
   original values. Add row duplicates a numbered ramp in both themes; Add step
   interpolates a new numbered column across every hue. New hue groups receive
@@ -77,12 +80,9 @@ npm run colors:check    # svelte-check
   Graphs and their gamut control keep showing the actual editable colours.
   Token values, contrast calculations, history, exports and server saves are
   unchanged; the preview preference lasts only for this session.
-- Changes can be reviewed against current canonical tokens, without writing:
-
-```sh
-npm run colors:review -- ~/Downloads/stylos-colors.draft.json
-npm run colors:review -- ~/Downloads/stylos-colors.draft.json --out /tmp/stylos-color-preview
-```
+- Changes can be reviewed against current canonical tokens, without writing, by
+  `npm run colors:review` in the Stylos repository, which reads the draft through
+  its own copy of the format.
 
 The review command checks the whole proposed token set through the real CSS
 builder, including new generated special families, both themes and alpha.
@@ -126,12 +126,10 @@ repository updates continue through the existing Figma export and `tokens:import
 path. The editor does not edit semantic bindings, the special scale or consumer
 themes in this slice.
 
-`npm run build:publish` builds this app and the workshop before the documentation
-site. `npm run build` includes the editor only if its bundle exists, and refreshes
-its snapshot and theme from current canonical tokens on every site build. The
-editor works from HTTP(S); browser modules require a local server rather than
-opening `index.html` directly from disk. Restart `npm run colors` after importing
-new canonical tokens to regenerate the development snapshot.
+The editor works from HTTP(S); browser modules require a local server rather
+than opening `index.html` directly from disk. Restart `npm run dev` after Stylos
+publishes new canonical tokens to fetch the snapshot again; `npm run stylos:pin`
+moves the tests' pinned copy to it.
 
 ## Project model
 
@@ -174,8 +172,8 @@ how they reach the palette, role hierarchy, states, preview kinds and per-hue
 role families; `report.mjs` prints the result.
 
 ```sh
-npm run colors:import-report -- path/to/export-folder
-npm run colors:import-report -- --samples      # Stylos and three synthetic layouts
+npm run import:report -- path/to/export-folder
+npm run import:report -- --samples      # Stylos and three synthetic layouts
 ```
 
 ## Upstream

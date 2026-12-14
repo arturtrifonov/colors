@@ -77,7 +77,7 @@ library publication are outside this first slice.
 ## Verification
 
 ```sh
-npm run figma:tokens:check
+npm run figma:check
 node tools/preview-figma-tokens.mjs  # http://127.0.0.1:4176/; simulated Figma API
 node tools/figma-tokens.test.mjs
 npm test

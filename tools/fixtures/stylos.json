@@ -1,0 +1,4884 @@
+{
+  "schemaVersion": 1,
+  "palette": {
+    "slate/25": {
+      "light": "#f8fafc",
+      "dark": "#091621"
+    },
+    "slate/50": {
+      "light": "#edf1f5",
+      "dark": "#222f3c"
+    },
+    "slate/100": {
+      "light": "#e2e8f0",
+      "dark": "#364655"
+    },
+    "slate/200": {
+      "light": "#cbd5e1",
+      "dark": "#495968"
+    },
+    "slate/300": {
+      "light": "#b6c2d1",
+      "dark": "#647689"
+    },
+    "slate/400": {
+      "light": "#a3b3c4",
+      "dark": "#788c9f"
+    },
+    "slate/500": {
+      "light": "#91a4b7",
+      "dark": "#92a4b5"
+    },
+    "slate/600": {
+      "light": "#768ca1",
+      "dark": "#a4b3c3"
+    },
+    "slate/700": {
+      "light": "#60758a",
+      "dark": "#b6c2d0"
+    },
+    "slate/800": {
+      "light": "#445668",
+      "dark": "#cbd5e1"
+    },
+    "slate/900": {
+      "light": "#2f4254",
+      "dark": "#e2e8f0"
+    },
+    "slate/950": {
+      "light": "#1a2a3a",
+      "dark": "#edf1f5"
+    },
+    "slate/975": {
+      "light": "#02101e",
+      "dark": "#f7f9fb"
+    },
+    "gray/25": {
+      "light": "#f9fafb",
+      "dark": "#181e2a"
+    },
+    "gray/50": {
+      "light": "#eff0f2",
+      "dark": "#262e3a"
+    },
+    "gray/100": {
+      "light": "#e5e7eb",
+      "dark": "#3c4553"
+    },
+    "gray/200": {
+      "light": "#d1d5db",
+      "dark": "#4f5864"
+    },
+    "gray/300": {
+      "light": "#bac1ca",
+      "dark": "#6d7380"
+    },
+    "gray/400": {
+      "light": "#abb1bb",
+      "dark": "#848997"
+    },
+    "gray/500": {
+      "light": "#9ca3af",
+      "dark": "#9da3ae"
+    },
+    "gray/600": {
+      "light": "#838999",
+      "dark": "#abb1ba"
+    },
+    "gray/700": {
+      "light": "#6b7280",
+      "dark": "#bac1ca"
+    },
+    "gray/800": {
+      "light": "#4b5563",
+      "dark": "#d1d5db"
+    },
+    "gray/900": {
+      "light": "#374151",
+      "dark": "#e5e7eb"
+    },
+    "gray/950": {
+      "light": "#1f2937",
+      "dark": "#eff0f2"
+    },
+    "gray/975": {
+      "light": "#111827",
+      "dark": "#f7f8f9"
+    },
+    "zinc/25": {
+      "light": "#fafafa",
+      "dark": "#1e1e20"
+    },
+    "zinc/50": {
+      "light": "#f0f0f1",
+      "dark": "#2c2c2e"
+    },
+    "zinc/100": {
+      "light": "#e4e4e7",
+      "dark": "#434349"
+    },
+    "zinc/200": {
+      "light": "#d4d4d8",
+      "dark": "#55555d"
+    },
+    "zinc/300": {
+      "light": "#c0c0c4",
+      "dark": "#73737b"
+    },
+    "zinc/400": {
+      "light": "#b0b0b9",
+      "dark": "#87878f"
+    },
+    "zinc/500": {
+      "light": "#a1a1aa",
+      "dark": "#a1a1a9"
+    },
+    "zinc/600": {
+      "light": "#878790",
+      "dark": "#b0b0b9"
+    },
+    "zinc/700": {
+      "light": "#71717a",
+      "dark": "#c0c0c4"
+    },
+    "zinc/800": {
+      "light": "#52525b",
+      "dark": "#d4d4d8"
+    },
+    "zinc/900": {
+      "light": "#3f3f46",
+      "dark": "#e4e4e7"
+    },
+    "zinc/950": {
+      "light": "#27272a",
+      "dark": "#f0f0f1"
+    },
+    "zinc/975": {
+      "light": "#18181b",
+      "dark": "#f8f8f8"
+    },
+    "neutral/25": {
+      "light": "#fafafa",
+      "dark": "#1d1d1d"
+    },
+    "neutral/50": {
+      "light": "#f0f0f0",
+      "dark": "#2b2b2b"
+    },
+    "neutral/100": {
+      "light": "#e5e5e5",
+      "dark": "#444444"
+    },
+    "neutral/200": {
+      "light": "#d4d4d4",
+      "dark": "#555555"
+    },
+    "neutral/300": {
+      "light": "#c1c1c1",
+      "dark": "#747474"
+    },
+    "neutral/400": {
+      "light": "#b2b2b2",
+      "dark": "#8a8a8a"
+    },
+    "neutral/500": {
+      "light": "#a3a3a3",
+      "dark": "#a3a3a3"
+    },
+    "neutral/600": {
+      "light": "#8a8a8a",
+      "dark": "#b2b2b2"
+    },
+    "neutral/700": {
+      "light": "#737373",
+      "dark": "#c1c1c1"
+    },
+    "neutral/800": {
+      "light": "#525252",
+      "dark": "#d4d4d4"
+    },
+    "neutral/900": {
+      "light": "#404040",
+      "dark": "#e5e5e5"
+    },
+    "neutral/950": {
+      "light": "#262626",
+      "dark": "#f0f0f0"
+    },
+    "neutral/975": {
+      "light": "#171717",
+      "dark": "#f8f8f8"
+    },
+    "stone/25": {
+      "light": "#fafaf9",
+      "dark": "#211f1d"
+    },
+    "stone/50": {
+      "light": "#f0f0ef",
+      "dark": "#2d2a29"
+    },
+    "stone/100": {
+      "light": "#e7e5e4",
+      "dark": "#474441"
+    },
+    "stone/200": {
+      "light": "#d6d3d1",
+      "dark": "#595652"
+    },
+    "stone/300": {
+      "light": "#c6c3c1",
+      "dark": "#79736e"
+    },
+    "stone/400": {
+      "light": "#b7b1ad",
+      "dark": "#8f8985"
+    },
+    "stone/500": {
+      "light": "#a8a29e",
+      "dark": "#a8a29e"
+    },
+    "stone/600": {
+      "light": "#908984",
+      "dark": "#b7b1ad"
+    },
+    "stone/700": {
+      "light": "#78716c",
+      "dark": "#c6c3c1"
+    },
+    "stone/800": {
+      "light": "#57534e",
+      "dark": "#d6d3d1"
+    },
+    "stone/900": {
+      "light": "#44403c",
+      "dark": "#e7e5e4"
+    },
+    "stone/950": {
+      "light": "#292524",
+      "dark": "#f0f0ef"
+    },
+    "stone/975": {
+      "light": "#1c1917",
+      "dark": "#f8f8f7"
+    },
+    "red/25": {
+      "light": "#fef2f2",
+      "dark": "#3a2523"
+    },
+    "red/50": {
+      "light": "#ffebeb",
+      "dark": "#533330"
+    },
+    "red/100": {
+      "light": "#fee2e2",
+      "dark": "#6c4642"
+    },
+    "red/200": {
+      "light": "#fecaca",
+      "dark": "#8b534d"
+    },
+    "red/300": {
+      "light": "#ffafae",
+      "dark": "#b16056"
+    },
+    "red/400": {
+      "light": "#f98d8f",
+      "dark": "#da6d65"
+    },
+    "red/500": {
+      "light": "#f87171",
+      "dark": "#e9807e"
+    },
+    "red/600": {
+      "light": "#f54845",
+      "dark": "#f09394"
+    },
+    "red/700": {
+      "light": "#cc342e",
+      "dark": "#fbb1b0"
+    },
+    "red/800": {
+      "light": "#a42724",
+      "dark": "#fdcbcb"
+    },
+    "red/900": {
+      "light": "#7f1d1d",
+      "dark": "#fee2e2"
+    },
+    "red/950": {
+      "light": "#610008",
+      "dark": "#ffebeb"
+    },
+    "red/975": {
+      "light": "#3a0003",
+      "dark": "#fef2f2"
+    },
+    "orange/25": {
+      "light": "#fff7ed",
+      "dark": "#44302a"
+    },
+    "orange/50": {
+      "light": "#ffedd5",
+      "dark": "#503730"
+    },
+    "orange/100": {
+      "light": "#ffe5c7",
+      "dark": "#6b4c42"
+    },
+    "orange/200": {
+      "light": "#ffd098",
+      "dark": "#845648"
+    },
+    "orange/300": {
+      "light": "#fdba74",
+      "dark": "#a9634d"
+    },
+    "orange/400": {
+      "light": "#fb923c",
+      "dark": "#d97c58"
+    },
+    "orange/500": {
+      "light": "#ff7e2f",
+      "dark": "#eb8e5d"
+    },
+    "orange/600": {
+      "light": "#f3601a",
+      "dark": "#f29853"
+    },
+    "orange/700": {
+      "light": "#c2410c",
+      "dark": "#f9bc7c"
+    },
+    "orange/800": {
+      "light": "#9a3412",
+      "dark": "#fed09b"
+    },
+    "orange/900": {
+      "light": "#7c2d12",
+      "dark": "#ffe5c8"
+    },
+    "orange/950": {
+      "light": "#5a1700",
+      "dark": "#ffedd5"
+    },
+    "orange/975": {
+      "light": "#440f00",
+      "dark": "#fff7ed"
+    },
+    "amber/25": {
+      "light": "#fffbeb",
+      "dark": "#40322b"
+    },
+    "amber/50": {
+      "light": "#fef3c7",
+      "dark": "#513d34"
+    },
+    "amber/100": {
+      "light": "#fee891",
+      "dark": "#695044"
+    },
+    "amber/200": {
+      "light": "#fcd34d",
+      "dark": "#7f5b49"
+    },
+    "amber/300": {
+      "light": "#fbbf24",
+      "dark": "#9e6b50"
+    },
+    "amber/400": {
+      "light": "#f59e0b",
+      "dark": "#c18458"
+    },
+    "amber/500": {
+      "light": "#ee8a0a",
+      "dark": "#db9759"
+    },
+    "amber/600": {
+      "light": "#d67312",
+      "dark": "#e6a553"
+    },
+    "amber/700": {
+      "light": "#b45309",
+      "dark": "#f7c040"
+    },
+    "amber/800": {
+      "light": "#92400e",
+      "dark": "#fbd356"
+    },
+    "amber/900": {
+      "light": "#78350f",
+      "dark": "#fee893"
+    },
+    "amber/950": {
+      "light": "#5a2200",
+      "dark": "#fef3c7"
+    },
+    "amber/975": {
+      "light": "#3d1703",
+      "dark": "#fdf9e9"
+    },
+    "yellow/25": {
+      "light": "#fefce8",
+      "dark": "#41352d"
+    },
+    "yellow/50": {
+      "light": "#fef9c3",
+      "dark": "#534337"
+    },
+    "yellow/100": {
+      "light": "#fef08a",
+      "dark": "#675446"
+    },
+    "yellow/200": {
+      "light": "#ffd752",
+      "dark": "#785f4a"
+    },
+    "yellow/300": {
+      "light": "#f6c919",
+      "dark": "#92714f"
+    },
+    "yellow/400": {
+      "light": "#eab308",
+      "dark": "#b08b55"
+    },
+    "yellow/500": {
+      "light": "#d79622",
+      "dark": "#c99d5d"
+    },
+    "yellow/600": {
+      "light": "#be8100",
+      "dark": "#dfb657"
+    },
+    "yellow/700": {
+      "light": "#a16207",
+      "dark": "#f3ca3c"
+    },
+    "yellow/800": {
+      "light": "#854d0e",
+      "dark": "#fed75a"
+    },
+    "yellow/900": {
+      "light": "#713f12",
+      "dark": "#fef08c"
+    },
+    "yellow/950": {
+      "light": "#582c00",
+      "dark": "#fef9c4"
+    },
+    "yellow/975": {
+      "light": "#3d1d00",
+      "dark": "#fcfae6"
+    },
+    "lime/25": {
+      "light": "#f7fee7",
+      "dark": "#32382d"
+    },
+    "lime/50": {
+      "light": "#ecfccb",
+      "dark": "#3a4332"
+    },
+    "lime/100": {
+      "light": "#d9f99d",
+      "dark": "#45503c"
+    },
+    "lime/200": {
+      "light": "#bef264",
+      "dark": "#556447"
+    },
+    "lime/300": {
+      "light": "#a3e635",
+      "dark": "#627b4d"
+    },
+    "lime/400": {
+      "light": "#84cc16",
+      "dark": "#749a53"
+    },
+    "lime/500": {
+      "light": "#72b300",
+      "dark": "#82af54"
+    },
+    "lime/600": {
+      "light": "#609d00",
+      "dark": "#91c757"
+    },
+    "lime/700": {
+      "light": "#4d7c0f",
+      "dark": "#a7e44b"
+    },
+    "lime/800": {
+      "light": "#3f6212",
+      "dark": "#bff16b"
+    },
+    "lime/900": {
+      "light": "#365118",
+      "dark": "#d9f99f"
+    },
+    "lime/950": {
+      "light": "#273d0f",
+      "dark": "#ecfccb"
+    },
+    "lime/975": {
+      "light": "#192a07",
+      "dark": "#f5fce5"
+    },
+    "green/25": {
+      "light": "#f0fdf4",
+      "dark": "#2b3a2f"
+    },
+    "green/50": {
+      "light": "#dcfce7",
+      "dark": "#324436"
+    },
+    "green/100": {
+      "light": "#bbf7d0",
+      "dark": "#415747"
+    },
+    "green/200": {
+      "light": "#86efac",
+      "dark": "#46664e"
+    },
+    "green/300": {
+      "light": "#4ade80",
+      "dark": "#4c7e57"
+    },
+    "green/400": {
+      "light": "#2ccb63",
+      "dark": "#519f62"
+    },
+    "green/500": {
+      "light": "#00ba54",
+      "dark": "#4cb668"
+    },
+    "green/600": {
+      "light": "#16a34a",
+      "dark": "#4ec76f"
+    },
+    "green/700": {
+      "light": "#15803d",
+      "dark": "#5adc86"
+    },
+    "green/800": {
+      "light": "#166534",
+      "dark": "#8aeeae"
+    },
+    "green/900": {
+      "light": "#14532d",
+      "dark": "#bcf7d0"
+    },
+    "green/950": {
+      "light": "#003d1c",
+      "dark": "#dcfce7"
+    },
+    "green/975": {
+      "light": "#002d13",
+      "dark": "#effcf3"
+    },
+    "emerald/25": {
+      "light": "#ecfdf5",
+      "dark": "#283530"
+    },
+    "emerald/50": {
+      "light": "#d1fae5",
+      "dark": "#32443d"
+    },
+    "emerald/100": {
+      "light": "#aaf6d3",
+      "dark": "#3c524a"
+    },
+    "emerald/200": {
+      "light": "#77efbf",
+      "dark": "#466558"
+    },
+    "emerald/300": {
+      "light": "#50e0ab",
+      "dark": "#4c7e69"
+    },
+    "emerald/400": {
+      "light": "#27cb92",
+      "dark": "#4e9777"
+    },
+    "emerald/500": {
+      "light": "#13ba83",
+      "dark": "#50b68b"
+    },
+    "emerald/600": {
+      "light": "#139a6d",
+      "dark": "#4dc796"
+    },
+    "emerald/700": {
+      "light": "#147f5d",
+      "dark": "#5fdead"
+    },
+    "emerald/800": {
+      "light": "#11644b",
+      "dark": "#7ceec0"
+    },
+    "emerald/900": {
+      "light": "#064e3b",
+      "dark": "#abf6d3"
+    },
+    "emerald/950": {
+      "light": "#003d2d",
+      "dark": "#d1fae5"
+    },
+    "emerald/975": {
+      "light": "#00281c",
+      "dark": "#ecfdf5"
+    },
+    "teal/25": {
+      "light": "#f0fdfa",
+      "dark": "#263231"
+    },
+    "teal/50": {
+      "light": "#ccfbf1",
+      "dark": "#334442"
+    },
+    "teal/100": {
+      "light": "#99f6e4",
+      "dark": "#3f5351"
+    },
+    "teal/200": {
+      "light": "#5eead4",
+      "dark": "#43615e"
+    },
+    "teal/300": {
+      "light": "#3ce0c9",
+      "dark": "#4f7d78"
+    },
+    "teal/400": {
+      "light": "#11c9b4",
+      "dark": "#4b9289"
+    },
+    "teal/500": {
+      "light": "#14b8a6",
+      "dark": "#51b5a6"
+    },
+    "teal/600": {
+      "light": "#0d9488",
+      "dark": "#46c6b3"
+    },
+    "teal/700": {
+      "light": "#1c7d75",
+      "dark": "#52dec9"
+    },
+    "teal/800": {
+      "light": "#115e59",
+      "dark": "#66e9d4"
+    },
+    "teal/900": {
+      "light": "#134e4a",
+      "dark": "#9bf6e4"
+    },
+    "teal/950": {
+      "light": "#003c38",
+      "dark": "#ccfbf1"
+    },
+    "teal/975": {
+      "light": "#002422",
+      "dark": "#effcf9"
+    },
+    "cyan/25": {
+      "light": "#ecfeff",
+      "dark": "#29353b"
+    },
+    "cyan/50": {
+      "light": "#cffafe",
+      "dark": "#314149"
+    },
+    "cyan/100": {
+      "light": "#a5f3fc",
+      "dark": "#3e515a"
+    },
+    "cyan/200": {
+      "light": "#67e8f9",
+      "dark": "#46636e"
+    },
+    "cyan/300": {
+      "light": "#2ed9f4",
+      "dark": "#497687"
+    },
+    "cyan/400": {
+      "light": "#00c5df",
+      "dark": "#4b91a7"
+    },
+    "cyan/500": {
+      "light": "#00b3d0",
+      "dark": "#4eb1c7"
+    },
+    "cyan/600": {
+      "light": "#0891b2",
+      "dark": "#43c2d8"
+    },
+    "cyan/700": {
+      "light": "#0e7490",
+      "dark": "#48d7f0"
+    },
+    "cyan/800": {
+      "light": "#155e75",
+      "dark": "#6ee7f7"
+    },
+    "cyan/900": {
+      "light": "#114a5f",
+      "dark": "#a6f3fc"
+    },
+    "cyan/950": {
+      "light": "#00374a",
+      "dark": "#cffafe"
+    },
+    "cyan/975": {
+      "light": "#002634",
+      "dark": "#ebfdfe"
+    },
+    "sky/25": {
+      "light": "#f0f9ff",
+      "dark": "#27333c"
+    },
+    "sky/50": {
+      "light": "#e0f2fe",
+      "dark": "#32424f"
+    },
+    "sky/100": {
+      "light": "#cdeeff",
+      "dark": "#3f5362"
+    },
+    "sky/200": {
+      "light": "#a7dffc",
+      "dark": "#426075"
+    },
+    "sky/300": {
+      "light": "#7dd3fc",
+      "dark": "#457192"
+    },
+    "sky/400": {
+      "light": "#38bdf8",
+      "dark": "#4586b4"
+    },
+    "sky/500": {
+      "light": "#0ea5e9",
+      "dark": "#4ba5da"
+    },
+    "sky/600": {
+      "light": "#0284c7",
+      "dark": "#54bcee"
+    },
+    "sky/700": {
+      "light": "#0a6ca4",
+      "dark": "#84d2f8"
+    },
+    "sky/800": {
+      "light": "#075985",
+      "dark": "#a9dffa"
+    },
+    "sky/900": {
+      "light": "#0c4a6e",
+      "dark": "#ceeeff"
+    },
+    "sky/950": {
+      "light": "#003755",
+      "dark": "#e0f2fe"
+    },
+    "sky/975": {
+      "light": "#002339",
+      "dark": "#f0f9ff"
+    },
+    "blue/25": {
+      "light": "#eff6ff",
+      "dark": "#1e2a47"
+    },
+    "blue/50": {
+      "light": "#e7f1ff",
+      "dark": "#283452"
+    },
+    "blue/100": {
+      "light": "#dbeafe",
+      "dark": "#3e4c6d"
+    },
+    "blue/200": {
+      "light": "#bfdbfe",
+      "dark": "#455c91"
+    },
+    "blue/300": {
+      "light": "#93c5fd",
+      "dark": "#4a70b9"
+    },
+    "blue/400": {
+      "light": "#73b1ff",
+      "dark": "#5081cf"
+    },
+    "blue/500": {
+      "light": "#529df9",
+      "dark": "#67a0e7"
+    },
+    "blue/600": {
+      "light": "#3279ec",
+      "dark": "#7cb1f4"
+    },
+    "blue/700": {
+      "light": "#2560e0",
+      "dark": "#97c5f8"
+    },
+    "blue/800": {
+      "light": "#2448b8",
+      "dark": "#c0dbfd"
+    },
+    "blue/900": {
+      "light": "#1e3a8a",
+      "dark": "#dbeafe"
+    },
+    "blue/950": {
+      "light": "#081c6b",
+      "dark": "#e7f1ff"
+    },
+    "blue/975": {
+      "light": "#020659",
+      "dark": "#eff6ff"
+    },
+    "indigo/25": {
+      "light": "#f4f6ff",
+      "dark": "#272947"
+    },
+    "indigo/50": {
+      "light": "#ebf0ff",
+      "dark": "#333655"
+    },
+    "indigo/100": {
+      "light": "#e0e7ff",
+      "dark": "#484e7b"
+    },
+    "indigo/200": {
+      "light": "#cbd5ff",
+      "dark": "#51589b"
+    },
+    "indigo/300": {
+      "light": "#b1bffd",
+      "dark": "#636bc5"
+    },
+    "indigo/400": {
+      "light": "#97a7fa",
+      "dark": "#7079d9"
+    },
+    "indigo/500": {
+      "light": "#818cf8",
+      "dark": "#8792e5"
+    },
+    "indigo/600": {
+      "light": "#686cf8",
+      "dark": "#9aa8f0"
+    },
+    "indigo/700": {
+      "light": "#5752f1",
+      "dark": "#b2bff8"
+    },
+    "indigo/800": {
+      "light": "#4338ca",
+      "dark": "#cbd5fd"
+    },
+    "indigo/900": {
+      "light": "#3730a3",
+      "dark": "#e0e7ff"
+    },
+    "indigo/950": {
+      "light": "#231b6d",
+      "dark": "#ebf0ff"
+    },
+    "indigo/975": {
+      "light": "#160158",
+      "dark": "#f4f6ff"
+    },
+    "violet/25": {
+      "light": "#f4f2fe",
+      "dark": "#2f2945"
+    },
+    "violet/50": {
+      "light": "#f1edff",
+      "dark": "#3a3156"
+    },
+    "violet/100": {
+      "light": "#eae6fb",
+      "dark": "#524678"
+    },
+    "violet/200": {
+      "light": "#ddd6fe",
+      "dark": "#6552a0"
+    },
+    "violet/300": {
+      "light": "#c4b5fd",
+      "dark": "#7a60c3"
+    },
+    "violet/400": {
+      "light": "#b49efe",
+      "dark": "#8970d8"
+    },
+    "violet/500": {
+      "light": "#a17eff",
+      "dark": "#a088eb"
+    },
+    "violet/600": {
+      "light": "#8b5cf6",
+      "dark": "#b3a1f3"
+    },
+    "violet/700": {
+      "light": "#7c3aed",
+      "dark": "#c4b6f8"
+    },
+    "violet/800": {
+      "light": "#661bd0",
+      "dark": "#ddd6fd"
+    },
+    "violet/900": {
+      "light": "#5017a0",
+      "dark": "#eae6fb"
+    },
+    "violet/950": {
+      "light": "#350071",
+      "dark": "#f1edff"
+    },
+    "violet/975": {
+      "light": "#240051",
+      "dark": "#f4f2fe"
+    },
+    "purple/25": {
+      "light": "#faf5ff",
+      "dark": "#231b2d"
+    },
+    "purple/50": {
+      "light": "#f5ecff",
+      "dark": "#3f3051"
+    },
+    "purple/100": {
+      "light": "#efe4fb",
+      "dark": "#574170"
+    },
+    "purple/200": {
+      "light": "#e9d5ff",
+      "dark": "#71529c"
+    },
+    "purple/300": {
+      "light": "#d8b4fe",
+      "dark": "#8b60c3"
+    },
+    "purple/400": {
+      "light": "#c995ff",
+      "dark": "#a16eda"
+    },
+    "purple/500": {
+      "light": "#b778f4",
+      "dark": "#b284e3"
+    },
+    "purple/600": {
+      "light": "#a855f7",
+      "dark": "#c69af4"
+    },
+    "purple/700": {
+      "light": "#9333ea",
+      "dark": "#d7b6fa"
+    },
+    "purple/800": {
+      "light": "#7817c7",
+      "dark": "#e9d5fe"
+    },
+    "purple/900": {
+      "light": "#5b0a91",
+      "dark": "#efe4fb"
+    },
+    "purple/950": {
+      "light": "#3e0065",
+      "dark": "#f5ecff"
+    },
+    "purple/975": {
+      "light": "#2b1141",
+      "dark": "#faf5ff"
+    },
+    "fuchsia/25": {
+      "light": "#fdf4ff",
+      "dark": "#342335"
+    },
+    "fuchsia/50": {
+      "light": "#fbecff",
+      "dark": "#452d45"
+    },
+    "fuchsia/100": {
+      "light": "#f4e2f9",
+      "dark": "#5e3e5f"
+    },
+    "fuchsia/200": {
+      "light": "#f5d0fe",
+      "dark": "#7c4d7f"
+    },
+    "fuchsia/300": {
+      "light": "#f0abfc",
+      "dark": "#9e57a7"
+    },
+    "fuchsia/400": {
+      "light": "#ee8efc",
+      "dark": "#c364d1"
+    },
+    "fuchsia/500": {
+      "light": "#e56bf7",
+      "dark": "#da7ee8"
+    },
+    "fuchsia/600": {
+      "light": "#d23de8",
+      "dark": "#e795f3"
+    },
+    "fuchsia/700": {
+      "light": "#ad25be",
+      "dark": "#edaef8"
+    },
+    "fuchsia/800": {
+      "light": "#891d92",
+      "dark": "#f4d1fd"
+    },
+    "fuchsia/900": {
+      "light": "#68106d",
+      "dark": "#f4e2f9"
+    },
+    "fuchsia/950": {
+      "light": "#48004c",
+      "dark": "#fbecff"
+    },
+    "fuchsia/975": {
+      "light": "#2e0031",
+      "dark": "#fdf4ff"
+    },
+    "pink/25": {
+      "light": "#fdf2f8",
+      "dark": "#362227"
+    },
+    "pink/50": {
+      "light": "#fee9f5",
+      "dark": "#4a2d35"
+    },
+    "pink/100": {
+      "light": "#f8e3ef",
+      "dark": "#6a424d"
+    },
+    "pink/200": {
+      "light": "#fbcfe8",
+      "dark": "#864c5b"
+    },
+    "pink/300": {
+      "light": "#f9a8d4",
+      "dark": "#af5a71"
+    },
+    "pink/400": {
+      "light": "#ff8ec7",
+      "dark": "#cd6693"
+    },
+    "pink/500": {
+      "light": "#f472b6",
+      "dark": "#e782b4"
+    },
+    "pink/600": {
+      "light": "#e44093",
+      "dark": "#f695c5"
+    },
+    "pink/700": {
+      "light": "#c92766",
+      "dark": "#f5abd3"
+    },
+    "pink/800": {
+      "light": "#9d174d",
+      "dark": "#fad0e8"
+    },
+    "pink/900": {
+      "light": "#7d113e",
+      "dark": "#f8e3ef"
+    },
+    "pink/950": {
+      "light": "#530025",
+      "dark": "#fee9f5"
+    },
+    "pink/975": {
+      "light": "#340015",
+      "dark": "#fdf2f8"
+    },
+    "rose/25": {
+      "light": "#fff1f2",
+      "dark": "#442b2e"
+    },
+    "rose/50": {
+      "light": "#ffeaec",
+      "dark": "#482c30"
+    },
+    "rose/100": {
+      "light": "#fde2e4",
+      "dark": "#693f45"
+    },
+    "rose/200": {
+      "light": "#fecdd3",
+      "dark": "#864b51"
+    },
+    "rose/300": {
+      "light": "#ffabb5",
+      "dark": "#af5a60"
+    },
+    "rose/400": {
+      "light": "#ff909d",
+      "dark": "#d3636e"
+    },
+    "rose/500": {
+      "light": "#fb7185",
+      "dark": "#ec818e"
+    },
+    "rose/600": {
+      "light": "#ee395a",
+      "dark": "#f696a1"
+    },
+    "rose/700": {
+      "light": "#cb2646",
+      "dark": "#fbadb6"
+    },
+    "rose/800": {
+      "light": "#9f1239",
+      "dark": "#fdced3"
+    },
+    "rose/900": {
+      "light": "#7e022f",
+      "dark": "#fde2e4"
+    },
+    "rose/950": {
+      "light": "#52001c",
+      "dark": "#ffeaec"
+    },
+    "rose/975": {
+      "light": "#410014",
+      "dark": "#fff1f2"
+    },
+    "mono/white": {
+      "light": "#ffffff",
+      "dark": "#ffffff"
+    },
+    "mono/black": {
+      "light": "#000000",
+      "dark": "#000000"
+    }
+  },
+  "roles": [
+    {
+      "path": "surface/bold/base/default",
+      "ref": {
+        "default": "palette/slate/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/base/hover",
+      "ref": {
+        "default": "palette/slate/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/base/active",
+      "ref": {
+        "default": "palette/slate/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/base/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/primary/default",
+      "ref": {
+        "default": "palette/indigo/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/primary/hover",
+      "ref": {
+        "default": "palette/indigo/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/primary/active",
+      "ref": {
+        "default": "palette/indigo/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/primary/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/info/default",
+      "ref": {
+        "default": "palette/blue/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/info/hover",
+      "ref": {
+        "default": "palette/blue/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/info/active",
+      "ref": {
+        "default": "palette/blue/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/info/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/warning/default",
+      "ref": {
+        "light": "palette/amber/600",
+        "dark": "palette/amber/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/warning/hover",
+      "ref": {
+        "light": "palette/amber/700",
+        "dark": "palette/amber/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/warning/active",
+      "ref": {
+        "light": "palette/amber/800",
+        "dark": "palette/amber/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/warning/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/danger/default",
+      "ref": {
+        "light": "palette/red/600",
+        "dark": "palette/red/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/danger/hover",
+      "ref": {
+        "light": "palette/red/700",
+        "dark": "palette/red/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/danger/active",
+      "ref": {
+        "light": "palette/red/800",
+        "dark": "palette/red/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/danger/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/success/default",
+      "ref": {
+        "light": "palette/green/600",
+        "dark": "palette/green/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/success/hover",
+      "ref": {
+        "light": "palette/green/700",
+        "dark": "palette/green/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/success/active",
+      "ref": {
+        "light": "palette/green/800",
+        "dark": "palette/green/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/success/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/base/default",
+      "ref": {
+        "default": "palette/slate/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/base/hover",
+      "ref": {
+        "default": "palette/slate/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/base/active",
+      "ref": {
+        "default": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/base/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/primary/default",
+      "ref": {
+        "default": "palette/indigo/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/primary/hover",
+      "ref": {
+        "default": "palette/indigo/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/primary/active",
+      "ref": {
+        "default": "palette/indigo/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/primary/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/info/default",
+      "ref": {
+        "default": "palette/blue/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/info/hover",
+      "ref": {
+        "default": "palette/blue/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/info/active",
+      "ref": {
+        "default": "palette/blue/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/info/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/warning/default",
+      "ref": {
+        "default": "palette/amber/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/warning/hover",
+      "ref": {
+        "default": "palette/amber/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/warning/active",
+      "ref": {
+        "default": "palette/amber/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/warning/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/danger/default",
+      "ref": {
+        "default": "palette/red/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/danger/hover",
+      "ref": {
+        "default": "palette/red/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/danger/active",
+      "ref": {
+        "default": "palette/red/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/danger/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/success/default",
+      "ref": {
+        "default": "palette/green/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/success/hover",
+      "ref": {
+        "default": "palette/green/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/success/active",
+      "ref": {
+        "default": "palette/green/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/subtle/success/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "surface/bold/special/slate/default",
+      "ref": {
+        "light": "palette/slate/600",
+        "dark": "palette/slate/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/slate/hover",
+      "ref": {
+        "light": "palette/slate/700",
+        "dark": "palette/slate/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/slate/active",
+      "ref": {
+        "light": "palette/slate/800",
+        "dark": "palette/slate/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/slate/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/gray/default",
+      "ref": {
+        "light": "palette/gray/600",
+        "dark": "palette/gray/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/gray/hover",
+      "ref": {
+        "light": "palette/gray/700",
+        "dark": "palette/gray/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/gray/active",
+      "ref": {
+        "light": "palette/gray/800",
+        "dark": "palette/gray/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/gray/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/zinc/default",
+      "ref": {
+        "light": "palette/zinc/600",
+        "dark": "palette/zinc/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/zinc/hover",
+      "ref": {
+        "light": "palette/zinc/700",
+        "dark": "palette/zinc/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/zinc/active",
+      "ref": {
+        "light": "palette/zinc/800",
+        "dark": "palette/zinc/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/zinc/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/neutral/default",
+      "ref": {
+        "light": "palette/neutral/600",
+        "dark": "palette/neutral/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/neutral/hover",
+      "ref": {
+        "light": "palette/neutral/700",
+        "dark": "palette/neutral/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/neutral/active",
+      "ref": {
+        "light": "palette/neutral/800",
+        "dark": "palette/neutral/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/neutral/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/stone/default",
+      "ref": {
+        "light": "palette/stone/600",
+        "dark": "palette/stone/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/stone/hover",
+      "ref": {
+        "light": "palette/stone/700",
+        "dark": "palette/stone/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/stone/active",
+      "ref": {
+        "light": "palette/stone/800",
+        "dark": "palette/stone/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/stone/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/red/default",
+      "ref": {
+        "light": "palette/red/600",
+        "dark": "palette/red/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/red/hover",
+      "ref": {
+        "light": "palette/red/700",
+        "dark": "palette/red/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/red/active",
+      "ref": {
+        "light": "palette/red/800",
+        "dark": "palette/red/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/red/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/orange/default",
+      "ref": {
+        "light": "palette/orange/600",
+        "dark": "palette/orange/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/orange/hover",
+      "ref": {
+        "light": "palette/orange/700",
+        "dark": "palette/orange/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/orange/active",
+      "ref": {
+        "light": "palette/orange/800",
+        "dark": "palette/orange/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/orange/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/amber/default",
+      "ref": {
+        "light": "palette/amber/600",
+        "dark": "palette/amber/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/amber/hover",
+      "ref": {
+        "light": "palette/amber/700",
+        "dark": "palette/amber/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/amber/active",
+      "ref": {
+        "light": "palette/amber/800",
+        "dark": "palette/amber/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/amber/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/yellow/default",
+      "ref": {
+        "light": "palette/yellow/600",
+        "dark": "palette/yellow/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/yellow/hover",
+      "ref": {
+        "light": "palette/yellow/700",
+        "dark": "palette/yellow/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/yellow/active",
+      "ref": {
+        "light": "palette/yellow/800",
+        "dark": "palette/yellow/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/yellow/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/lime/default",
+      "ref": {
+        "light": "palette/lime/600",
+        "dark": "palette/lime/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/lime/hover",
+      "ref": {
+        "light": "palette/lime/700",
+        "dark": "palette/lime/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/lime/active",
+      "ref": {
+        "light": "palette/lime/800",
+        "dark": "palette/lime/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/lime/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/green/default",
+      "ref": {
+        "light": "palette/green/600",
+        "dark": "palette/green/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/green/hover",
+      "ref": {
+        "light": "palette/green/700",
+        "dark": "palette/green/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/green/active",
+      "ref": {
+        "light": "palette/green/800",
+        "dark": "palette/green/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/green/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/emerald/default",
+      "ref": {
+        "light": "palette/emerald/600",
+        "dark": "palette/emerald/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/emerald/hover",
+      "ref": {
+        "light": "palette/emerald/700",
+        "dark": "palette/emerald/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/emerald/active",
+      "ref": {
+        "light": "palette/emerald/800",
+        "dark": "palette/emerald/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/emerald/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/teal/default",
+      "ref": {
+        "light": "palette/teal/600",
+        "dark": "palette/teal/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/teal/hover",
+      "ref": {
+        "light": "palette/teal/700",
+        "dark": "palette/teal/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/teal/active",
+      "ref": {
+        "light": "palette/teal/800",
+        "dark": "palette/teal/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/teal/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/cyan/default",
+      "ref": {
+        "light": "palette/cyan/600",
+        "dark": "palette/cyan/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/cyan/hover",
+      "ref": {
+        "light": "palette/cyan/700",
+        "dark": "palette/cyan/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/cyan/active",
+      "ref": {
+        "light": "palette/cyan/800",
+        "dark": "palette/cyan/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/cyan/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/sky/default",
+      "ref": {
+        "light": "palette/sky/600",
+        "dark": "palette/sky/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/sky/hover",
+      "ref": {
+        "light": "palette/sky/700",
+        "dark": "palette/sky/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/sky/active",
+      "ref": {
+        "light": "palette/sky/800",
+        "dark": "palette/sky/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/sky/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/blue/default",
+      "ref": {
+        "light": "palette/blue/600",
+        "dark": "palette/blue/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/blue/hover",
+      "ref": {
+        "light": "palette/blue/700",
+        "dark": "palette/blue/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/blue/active",
+      "ref": {
+        "light": "palette/blue/800",
+        "dark": "palette/blue/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/blue/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/indigo/default",
+      "ref": {
+        "light": "palette/indigo/600",
+        "dark": "palette/indigo/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/indigo/hover",
+      "ref": {
+        "light": "palette/indigo/700",
+        "dark": "palette/indigo/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/indigo/active",
+      "ref": {
+        "light": "palette/indigo/800",
+        "dark": "palette/indigo/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/indigo/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/violet/default",
+      "ref": {
+        "light": "palette/violet/600",
+        "dark": "palette/violet/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/violet/hover",
+      "ref": {
+        "light": "palette/violet/700",
+        "dark": "palette/violet/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/violet/active",
+      "ref": {
+        "light": "palette/violet/800",
+        "dark": "palette/violet/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/violet/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/purple/default",
+      "ref": {
+        "light": "palette/purple/600",
+        "dark": "palette/purple/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/purple/hover",
+      "ref": {
+        "light": "palette/purple/700",
+        "dark": "palette/purple/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/purple/active",
+      "ref": {
+        "light": "palette/purple/800",
+        "dark": "palette/purple/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/purple/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/fuchsia/default",
+      "ref": {
+        "light": "palette/fuchsia/600",
+        "dark": "palette/fuchsia/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/fuchsia/hover",
+      "ref": {
+        "light": "palette/fuchsia/700",
+        "dark": "palette/fuchsia/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/fuchsia/active",
+      "ref": {
+        "light": "palette/fuchsia/800",
+        "dark": "palette/fuchsia/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/fuchsia/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/pink/default",
+      "ref": {
+        "light": "palette/pink/600",
+        "dark": "palette/pink/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/pink/hover",
+      "ref": {
+        "light": "palette/pink/700",
+        "dark": "palette/pink/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/pink/active",
+      "ref": {
+        "light": "palette/pink/800",
+        "dark": "palette/pink/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/pink/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/rose/default",
+      "ref": {
+        "light": "palette/rose/600",
+        "dark": "palette/rose/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/rose/hover",
+      "ref": {
+        "light": "palette/rose/700",
+        "dark": "palette/rose/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/rose/active",
+      "ref": {
+        "light": "palette/rose/800",
+        "dark": "palette/rose/900"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/bold/special/rose/disabled",
+      "ref": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/slate/default",
+      "ref": {
+        "default": "palette/slate/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/slate/hover",
+      "ref": {
+        "default": "palette/slate/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/slate/active",
+      "ref": {
+        "default": "palette/slate/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/slate/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/gray/default",
+      "ref": {
+        "default": "palette/gray/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/gray/hover",
+      "ref": {
+        "default": "palette/gray/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/gray/active",
+      "ref": {
+        "default": "palette/gray/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/gray/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/zinc/default",
+      "ref": {
+        "default": "palette/zinc/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/zinc/hover",
+      "ref": {
+        "default": "palette/zinc/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/zinc/active",
+      "ref": {
+        "default": "palette/zinc/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/zinc/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/neutral/default",
+      "ref": {
+        "default": "palette/neutral/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/neutral/hover",
+      "ref": {
+        "default": "palette/neutral/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/neutral/active",
+      "ref": {
+        "default": "palette/neutral/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/neutral/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/stone/default",
+      "ref": {
+        "default": "palette/stone/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/stone/hover",
+      "ref": {
+        "default": "palette/stone/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/stone/active",
+      "ref": {
+        "default": "palette/stone/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/stone/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/red/default",
+      "ref": {
+        "default": "palette/red/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/red/hover",
+      "ref": {
+        "default": "palette/red/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/red/active",
+      "ref": {
+        "default": "palette/red/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/red/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/orange/default",
+      "ref": {
+        "default": "palette/orange/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/orange/hover",
+      "ref": {
+        "default": "palette/orange/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/orange/active",
+      "ref": {
+        "default": "palette/orange/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/orange/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/amber/default",
+      "ref": {
+        "default": "palette/amber/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/amber/hover",
+      "ref": {
+        "default": "palette/amber/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/amber/active",
+      "ref": {
+        "default": "palette/amber/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/amber/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/yellow/default",
+      "ref": {
+        "default": "palette/yellow/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/yellow/hover",
+      "ref": {
+        "default": "palette/yellow/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/yellow/active",
+      "ref": {
+        "default": "palette/yellow/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/yellow/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/lime/default",
+      "ref": {
+        "default": "palette/lime/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/lime/hover",
+      "ref": {
+        "default": "palette/lime/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/lime/active",
+      "ref": {
+        "default": "palette/lime/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/lime/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/green/default",
+      "ref": {
+        "default": "palette/green/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/green/hover",
+      "ref": {
+        "default": "palette/green/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/green/active",
+      "ref": {
+        "default": "palette/green/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/green/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/emerald/default",
+      "ref": {
+        "default": "palette/emerald/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/emerald/hover",
+      "ref": {
+        "default": "palette/emerald/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/emerald/active",
+      "ref": {
+        "default": "palette/emerald/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/emerald/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/teal/default",
+      "ref": {
+        "default": "palette/teal/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/teal/hover",
+      "ref": {
+        "default": "palette/teal/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/teal/active",
+      "ref": {
+        "default": "palette/teal/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/teal/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/cyan/default",
+      "ref": {
+        "default": "palette/cyan/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/cyan/hover",
+      "ref": {
+        "default": "palette/cyan/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/cyan/active",
+      "ref": {
+        "default": "palette/cyan/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/cyan/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/sky/default",
+      "ref": {
+        "default": "palette/sky/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/sky/hover",
+      "ref": {
+        "default": "palette/sky/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/sky/active",
+      "ref": {
+        "default": "palette/sky/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/sky/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/blue/default",
+      "ref": {
+        "default": "palette/blue/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/blue/hover",
+      "ref": {
+        "default": "palette/blue/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/blue/active",
+      "ref": {
+        "default": "palette/blue/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/blue/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/indigo/default",
+      "ref": {
+        "default": "palette/indigo/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/indigo/hover",
+      "ref": {
+        "default": "palette/indigo/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/indigo/active",
+      "ref": {
+        "default": "palette/indigo/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/indigo/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/violet/default",
+      "ref": {
+        "default": "palette/violet/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/violet/hover",
+      "ref": {
+        "default": "palette/violet/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/violet/active",
+      "ref": {
+        "default": "palette/violet/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/violet/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/purple/default",
+      "ref": {
+        "default": "palette/purple/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/purple/hover",
+      "ref": {
+        "default": "palette/purple/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/purple/active",
+      "ref": {
+        "default": "palette/purple/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/purple/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/fuchsia/default",
+      "ref": {
+        "default": "palette/fuchsia/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/fuchsia/hover",
+      "ref": {
+        "default": "palette/fuchsia/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/fuchsia/active",
+      "ref": {
+        "default": "palette/fuchsia/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/fuchsia/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/pink/default",
+      "ref": {
+        "default": "palette/pink/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/pink/hover",
+      "ref": {
+        "default": "palette/pink/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/pink/active",
+      "ref": {
+        "default": "palette/pink/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/pink/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/rose/default",
+      "ref": {
+        "default": "palette/rose/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/rose/hover",
+      "ref": {
+        "default": "palette/rose/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/rose/active",
+      "ref": {
+        "default": "palette/rose/200"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "surface/subtle/special/rose/disabled",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/base",
+      "ref": {
+        "default": "palette/slate/950"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/secondary",
+      "ref": {
+        "default": "palette/slate/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/tertiary",
+      "ref": {
+        "default": "palette/slate/700"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/primary",
+      "ref": {
+        "default": "palette/indigo/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/info",
+      "ref": {
+        "default": "palette/blue/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/warning",
+      "ref": {
+        "light": "palette/amber/700",
+        "dark": "palette/amber/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/danger",
+      "ref": {
+        "light": "palette/red/700",
+        "dark": "palette/red/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/success",
+      "ref": {
+        "light": "palette/green/700",
+        "dark": "palette/green/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/inverted",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/static-light",
+      "ref": {
+        "light": "palette/slate/25",
+        "dark": "palette/slate/975"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/static-dark",
+      "ref": {
+        "light": "palette/slate/975",
+        "dark": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/disabled",
+      "ref": {
+        "default": "palette/slate/400"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "text/special/slate",
+      "ref": {
+        "light": "palette/slate/700",
+        "dark": "palette/slate/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/gray",
+      "ref": {
+        "light": "palette/gray/700",
+        "dark": "palette/gray/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/zinc",
+      "ref": {
+        "light": "palette/zinc/700",
+        "dark": "palette/zinc/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/neutral",
+      "ref": {
+        "light": "palette/neutral/700",
+        "dark": "palette/neutral/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/stone",
+      "ref": {
+        "light": "palette/stone/700",
+        "dark": "palette/stone/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/red",
+      "ref": {
+        "light": "palette/red/700",
+        "dark": "palette/red/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/orange",
+      "ref": {
+        "light": "palette/orange/700",
+        "dark": "palette/orange/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/amber",
+      "ref": {
+        "light": "palette/amber/700",
+        "dark": "palette/amber/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/yellow",
+      "ref": {
+        "light": "palette/yellow/700",
+        "dark": "palette/yellow/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/lime",
+      "ref": {
+        "light": "palette/lime/700",
+        "dark": "palette/lime/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/green",
+      "ref": {
+        "light": "palette/green/700",
+        "dark": "palette/green/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/emerald",
+      "ref": {
+        "light": "palette/emerald/700",
+        "dark": "palette/emerald/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/teal",
+      "ref": {
+        "light": "palette/teal/700",
+        "dark": "palette/teal/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/cyan",
+      "ref": {
+        "light": "palette/cyan/700",
+        "dark": "palette/cyan/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/sky",
+      "ref": {
+        "light": "palette/sky/700",
+        "dark": "palette/sky/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/blue",
+      "ref": {
+        "light": "palette/blue/700",
+        "dark": "palette/blue/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/indigo",
+      "ref": {
+        "light": "palette/indigo/700",
+        "dark": "palette/indigo/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/violet",
+      "ref": {
+        "light": "palette/violet/700",
+        "dark": "palette/violet/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/purple",
+      "ref": {
+        "light": "palette/purple/700",
+        "dark": "palette/purple/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/fuchsia",
+      "ref": {
+        "light": "palette/fuchsia/700",
+        "dark": "palette/fuchsia/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/pink",
+      "ref": {
+        "light": "palette/pink/700",
+        "dark": "palette/pink/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "text/special/rose",
+      "ref": {
+        "light": "palette/rose/700",
+        "dark": "palette/rose/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/base",
+      "ref": {
+        "light": "palette/mono/white",
+        "dark": "palette/mono/black"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/secondary",
+      "ref": {
+        "default": "palette/slate/25"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/tertiary",
+      "ref": {
+        "default": "palette/slate/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/primary",
+      "ref": {
+        "default": "palette/indigo/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/info",
+      "ref": {
+        "default": "palette/blue/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/success",
+      "ref": {
+        "default": "palette/green/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/warning",
+      "ref": {
+        "default": "palette/amber/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/danger",
+      "ref": {
+        "default": "palette/red/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "background/special/slate",
+      "ref": {
+        "default": "palette/slate/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/gray",
+      "ref": {
+        "default": "palette/gray/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/zinc",
+      "ref": {
+        "default": "palette/zinc/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/neutral",
+      "ref": {
+        "default": "palette/neutral/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/stone",
+      "ref": {
+        "default": "palette/stone/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/red",
+      "ref": {
+        "default": "palette/red/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/orange",
+      "ref": {
+        "default": "palette/orange/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/amber",
+      "ref": {
+        "default": "palette/amber/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/yellow",
+      "ref": {
+        "default": "palette/yellow/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/lime",
+      "ref": {
+        "default": "palette/lime/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/green",
+      "ref": {
+        "default": "palette/green/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/emerald",
+      "ref": {
+        "default": "palette/emerald/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/teal",
+      "ref": {
+        "default": "palette/teal/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/cyan",
+      "ref": {
+        "default": "palette/cyan/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/sky",
+      "ref": {
+        "default": "palette/sky/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/blue",
+      "ref": {
+        "default": "palette/blue/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/indigo",
+      "ref": {
+        "default": "palette/indigo/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/violet",
+      "ref": {
+        "default": "palette/violet/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/purple",
+      "ref": {
+        "default": "palette/purple/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/fuchsia",
+      "ref": {
+        "default": "palette/fuchsia/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/pink",
+      "ref": {
+        "default": "palette/pink/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "background/special/rose",
+      "ref": {
+        "default": "palette/rose/50"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/default",
+      "ref": {
+        "default": "palette/slate/400"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/secondary",
+      "ref": {
+        "default": "palette/slate/100"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/primary",
+      "ref": {
+        "default": "palette/indigo/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/info",
+      "ref": {
+        "default": "palette/blue/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/success",
+      "ref": {
+        "light": "palette/green/700",
+        "dark": "palette/green/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/warning",
+      "ref": {
+        "light": "palette/amber/700",
+        "dark": "palette/amber/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/danger",
+      "ref": {
+        "light": "palette/red/700",
+        "dark": "palette/red/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": null
+    },
+    {
+      "path": "border/special/slate",
+      "ref": {
+        "light": "palette/slate/700",
+        "dark": "palette/slate/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/gray",
+      "ref": {
+        "light": "palette/gray/700",
+        "dark": "palette/gray/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/zinc",
+      "ref": {
+        "light": "palette/zinc/700",
+        "dark": "palette/zinc/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/neutral",
+      "ref": {
+        "light": "palette/neutral/700",
+        "dark": "palette/neutral/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/stone",
+      "ref": {
+        "light": "palette/stone/700",
+        "dark": "palette/stone/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/red",
+      "ref": {
+        "light": "palette/red/700",
+        "dark": "palette/red/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/orange",
+      "ref": {
+        "light": "palette/orange/700",
+        "dark": "palette/orange/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/amber",
+      "ref": {
+        "light": "palette/amber/700",
+        "dark": "palette/amber/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/yellow",
+      "ref": {
+        "light": "palette/yellow/700",
+        "dark": "palette/yellow/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/lime",
+      "ref": {
+        "light": "palette/lime/700",
+        "dark": "palette/lime/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/green",
+      "ref": {
+        "light": "palette/green/700",
+        "dark": "palette/green/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/emerald",
+      "ref": {
+        "light": "palette/emerald/700",
+        "dark": "palette/emerald/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/teal",
+      "ref": {
+        "light": "palette/teal/700",
+        "dark": "palette/teal/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/cyan",
+      "ref": {
+        "light": "palette/cyan/700",
+        "dark": "palette/cyan/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/sky",
+      "ref": {
+        "light": "palette/sky/700",
+        "dark": "palette/sky/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/blue",
+      "ref": {
+        "light": "palette/blue/700",
+        "dark": "palette/blue/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/indigo",
+      "ref": {
+        "light": "palette/indigo/700",
+        "dark": "palette/indigo/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/violet",
+      "ref": {
+        "light": "palette/violet/700",
+        "dark": "palette/violet/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/purple",
+      "ref": {
+        "light": "palette/purple/700",
+        "dark": "palette/purple/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/fuchsia",
+      "ref": {
+        "light": "palette/fuchsia/700",
+        "dark": "palette/fuchsia/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/pink",
+      "ref": {
+        "light": "palette/pink/700",
+        "dark": "palette/pink/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "border/special/rose",
+      "ref": {
+        "light": "palette/rose/700",
+        "dark": "palette/rose/800"
+      },
+      "alpha": {
+        "light": 1,
+        "dark": 1
+      },
+      "generated": "tokens/_special.yaml"
+    },
+    {
+      "path": "shadow/base",
+      "ref": {
+        "default": "palette/mono/black"
+      },
+      "alpha": {
+        "light": 0.03,
+        "dark": 0.83
+      },
+      "generated": null
+    },
+    {
+      "path": "shadow/primary",
+      "ref": {
+        "light": "palette/indigo/700",
+        "dark": "palette/indigo/50"
+      },
+      "alpha": {
+        "light": 0.04,
+        "dark": 0.24
+      },
+      "generated": null
+    },
+    {
+      "path": "shadow/backdrop",
+      "ref": {
+        "default": "palette/mono/black"
+      },
+      "alpha": {
+        "light": 0.32,
+        "dark": 0.64
+      },
+      "generated": null
+    }
+  ],
+  "specialScale": {
+    "exclude": [
+      "mono"
+    ],
+    "roles": {
+      "surface/bold/special/{hue}/default": {
+        "light": "palette/{hue}/600",
+        "dark": "palette/{hue}/700"
+      },
+      "surface/bold/special/{hue}/hover": {
+        "light": "palette/{hue}/700",
+        "dark": "palette/{hue}/800"
+      },
+      "surface/bold/special/{hue}/active": {
+        "light": "palette/{hue}/800",
+        "dark": "palette/{hue}/900"
+      },
+      "surface/bold/special/{hue}/disabled": {
+        "light": "palette/slate/100",
+        "dark": "palette/slate/200"
+      },
+      "surface/subtle/special/{hue}/default": {
+        "default": "palette/{hue}/50"
+      },
+      "surface/subtle/special/{hue}/hover": {
+        "default": "palette/{hue}/100"
+      },
+      "surface/subtle/special/{hue}/active": {
+        "default": "palette/{hue}/200"
+      },
+      "surface/subtle/special/{hue}/disabled": {
+        "default": "palette/slate/25"
+      },
+      "text/special/{hue}": {
+        "light": "palette/{hue}/700",
+        "dark": "palette/{hue}/800"
+      },
+      "background/special/{hue}": {
+        "default": "palette/{hue}/50"
+      },
+      "border/special/{hue}": {
+        "light": "palette/{hue}/700",
+        "dark": "palette/{hue}/800"
+      }
+    }
+  },
+  "fingerprint": "d88cc3ab9efe9003ff1f3a53da8e25dfd24411f2c213e5f70c54de4e1ea695b8",
+  "version": "0.3.0"
+}

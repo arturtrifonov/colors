@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createFigmaTestApi } from './tests/figma-tokens-api.mjs';
 import ts from 'typescript';
-import { buildColorsSnapshot } from './build-colors-data.mjs';
+import { stylosSnapshot } from './stylos-snapshot.mjs';
 import { createDraft, importChanges, addHue } from '../apps/colors/src/model.mjs';
 import { createFigmaBundle, draftFromFigmaBundle } from '../apps/colors/src/figma-bundle.mjs';
 
 const source = readFileSync(new URL('../apps/figma-tokens/code.ts', import.meta.url), 'utf8').split('// PLUGIN BOOTSTRAP')[0];
 const compiled = ts.transpileModule(source + '\nglobalThis.testing = { validateBundle, buildPlan, preview, applyPlan, exportDraft, fingerprint, rgba };', { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } }).outputText;
 const root = new URL('../', import.meta.url).pathname;
-const snapshot = buildColorsSnapshot(root);
+const snapshot = stylosSnapshot();
 const clone = value => JSON.parse(JSON.stringify(value));
 function harness(options) {
   const host = createFigmaTestApi(options);

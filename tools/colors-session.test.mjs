@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildColorsSnapshot } from './build-colors-data.mjs'
+import { stylosSnapshot } from './stylos-snapshot.mjs'
 import { addRamp, addStep, colorValue, diffProjects, setColor } from '../apps/colors/src/project.mjs'
 import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine } from '../apps/colors/src/session.mjs'
 import { SPECIAL, projectFromSnapshot, stylosChangesFromProject } from '../apps/colors/src/stylos-project.mjs'
 
-const snapshot = buildColorsSnapshot(new URL('../', import.meta.url).pathname)
+const snapshot = stylosSnapshot()
 const base = projectFromSnapshot(snapshot)
 
 test('a role moved and moved back is no change, including a shared binding', () => {

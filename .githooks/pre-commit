@@ -1,0 +1,8 @@
+#!/bin/sh
+# master is reached only by a pull request merged on GitHub (CLAUDE.md, Git).
+branch=$(git symbolic-ref --quiet --short HEAD)
+if [ "$branch" = "master" ]; then
+	echo "pre-commit: refusing to commit on master." >&2
+	echo "pre-commit: branch first — git switch -c <branch> — and open a pull request." >&2
+	exit 1
+fi

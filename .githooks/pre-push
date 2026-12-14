@@ -1,0 +1,10 @@
+#!/bin/sh
+# master is reached only by a pull request merged on GitHub (CLAUDE.md, Git).
+while read -r local_ref local_sha remote_ref remote_sha; do
+	if [ "$remote_ref" = "refs/heads/master" ]; then
+		echo "pre-push: refusing to push to master." >&2
+		echo "pre-push: work goes to a branch and gh pr create --draft." >&2
+		exit 1
+	fi
+done
+exit 0

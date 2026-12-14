@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { createFigmaTestApi } from './tests/figma-tokens-api.mjs';
-import { buildColorsSnapshot } from './build-colors-data.mjs';
+import { stylosSnapshot } from './stylos-snapshot.mjs';
 import { createFigmaBundle } from '../apps/colors/src/figma-bundle.mjs';
 const root = new URL('../', import.meta.url).pathname;
 const host = createFigmaTestApi(); let replies = [];
@@ -24,7 +24,7 @@ const server = createServer(async (request, response) => {
   } else if (request.url === '/panel') {
     response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end(readFileSync(new URL('../apps/figma-tokens/ui.html', import.meta.url)));
   } else if (request.url === '/fixture.json') {
-    const snapshot = buildColorsSnapshot(root); response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify(createFigmaBundle(snapshot,snapshot.palette)));
+    const snapshot = stylosSnapshot(); response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify(createFigmaBundle(snapshot,snapshot.palette)));
   } else if (request.url === '/rpc' && request.method === 'POST') {
     try {
       let input = ''; for await (const chunk of request) { input += chunk; if (input.length > 2_100_000) throw new Error('Request too large'); }

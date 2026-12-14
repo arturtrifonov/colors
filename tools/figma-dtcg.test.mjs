@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildColorsSnapshot } from './build-colors-data.mjs';
+import { stylosSnapshot } from './stylos-snapshot.mjs';
 import { createFigmaDtcgFiles } from '../apps/colors/src/figma-dtcg.mjs';
 import { createFigmaBundle } from '../apps/colors/src/figma-bundle.mjs';
 import { createDraft, addHue, withDraftRoles } from '../apps/colors/src/model.mjs';
-import { flattenDocument, documentMode, toHex } from './lib/convert.mjs';
+import { flattenDocument, documentMode, toHex } from './lib/stylos-dtcg.mjs';
 
-const snapshot = buildColorsSnapshot(new URL('../', import.meta.url).pathname);
+const snapshot = stylosSnapshot();
 test('native export has six independent DTCG mode documents; Special and semantic roles never mix', () => {
   const files = createFigmaDtcgFiles(snapshot, snapshot.palette);
   assert.equal(files.length, 6); assert.equal(new Set(files.map(file => file.name)).size, 6);
