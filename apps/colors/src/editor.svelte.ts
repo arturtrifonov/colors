@@ -14,9 +14,19 @@ import type { Source } from './source.mjs'
 import { coordinateOf, editorColor, interpolatedStep, outsideSrgb } from './editing'
 import { createHistory, recordHistory, redoHistory, undoHistory } from './history.mjs'
 import { groupRoles } from './role-groups.mjs'
-import { describeImport, importProject, isTokenDocument } from './import/build.mjs'
+import { isTokenDocument } from './import/build.mjs'
 
 const MAX_FILE = 5 * 1024 * 1024
+export type TokenInput = { name: string; document: any }
+/** Parsed JSON of chosen files, refused whole when one is too large or not JSON. */
+export async function readJsonFiles(files: File[]): Promise<TokenInput[]> {
+  const large = files.find(file => file.size > MAX_FILE)
+  if (large) throw new Error(`${large.name} is too large (maximum 5 MB).`)
+  return Promise.all(files.map(async file => {
+    try { return { name: file.name, document: JSON.parse(await file.text()) } }
+    catch { throw new Error(`${file.name} is not JSON.`) }
+  }))
+}
 
 export const HEX = /^#[0-9a-f]{6}$/i
 export type View = 'Palette' | 'Semantic' | 'Special' | 'Changes'
@@ -47,6 +57,8 @@ export class Editor {
   readonly base: Project
   /** Called when a file holds a whole other project: the app opens it as a new session. */
   onProject: (project: Project, notice?: string) => void = () => {}
+  /** Token files go to the import review; nothing is made until it creates a project. */
+  onImport: (inputs: TokenInput[]) => void = () => {}
   history
   theme = $state('')
   view = $state<View>('Palette')
@@ -278,17 +290,12 @@ export class Editor {
   openDraft = (input: unknown) => this.openData(input)
   openBundle = (input: unknown) => this.openData(input)
   /** One project file or draft opens as before. Token documents — a Figma
-   * variable export, one file per collection and mode, or plain DTCG — are
-   * imported together as a new project. */
+   * variable export, one file per collection and mode, or plain DTCG — go to
+   * the import review together. */
   loadFiles = async (files: File[]) => {
     if (!files.length) return
     try {
-      const large = files.find(file => file.size > MAX_FILE)
-      if (large) throw new Error(`${large.name} is too large (maximum 5 MB).`)
-      const inputs = await Promise.all(files.map(async file => {
-        try { return { name: file.name, document: JSON.parse(await file.text()) } }
-        catch { throw new Error(`${file.name} is not JSON.`) }
-      }))
+      const inputs = await readJsonFiles(files)
       if (inputs.length === 1) {
         const [{ document: data }] = inputs
         if (data?.format === FORMAT) { this.onProject(data); return }
@@ -298,9 +305,7 @@ export class Editor {
       }
       const odd = inputs.find(input => !isTokenDocument(input.document))
       if (odd) throw new Error(`${odd.name} holds no tokens. Open a project or draft on its own; token files can be opened together.`)
-      const result = importProject(inputs, { name: `Imported ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` })
-      if (result.project) this.onProject(result.project, describeImport(result))
-      else this.notice = describeImport(result)
+      this.onImport(inputs)
     } catch (error) { this.notice = (error as Error).message }
   }
   themeName = (id: string) => this.themes.find(theme => theme.id === id)?.name ?? id

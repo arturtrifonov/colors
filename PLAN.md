@@ -48,8 +48,8 @@ Estimated on 2026-11-25 at 22–34 focused days.
 | 1 | General project model; the editor on it; Stylos through an adapter | 4–6 days | Built, 2026-12-14 (Stylos) |
 | 2 | Storage interface, browser and server projects, Stylos migration | 4–6 days | Built, 2026-12-14 (Stylos) |
 | 3 | DTCG and Figma-export reader: token files become a project | 2–3 days | Built, §3 |
-| 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Next |
-| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | |
+| 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Built, §4 |
+| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Next |
 | 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | |
 
 Waiting on the owner, outside the order: passkey sign-in and the signed-in
@@ -112,3 +112,39 @@ A Stylos export, written by Colors' own Figma export and imported, is the
 project the Stylos adapter makes: the same palette, groups and special-scale
 rule, and every role on the same colour, opacity and step in both themes. Its
 backdrop reads as a surface, as its Figma scopes say.
+
+## 4. Step 4 — the import review, 2026-12-14
+
+The owner agreed the scope in the implementation session; the decisions below
+were stated there before they were built.
+
+1. **Every import goes through the review.** Token files opened with Open JSON
+   open the Import window (`ImportReview.svelte`); a project exists only after
+   Create project, and Cancel leaves nothing.
+2. **Questions are optional.** A role or rule line left without a preview kind
+   stays without one and previews as a surface; a collection left unnamed stays
+   unnamed. The window says how many questions are open.
+3. **Only the exceptions are corrected:** the project's and the themes' names,
+   unnamed collections, preview kinds — for a group of roles under one path or
+   one by one — and whether a per-hue family is kept as a rule or as separate
+   roles. Structure — what is a ramp, what is a theme, which palette a theme
+   reads — is not edited here: recognised wrongly, it is a fault of the
+   recognition, mended in `infer.mjs`, and after creation the editor edits it.
+4. **Answers are overrides of what was recognised.** `build.mjs` takes them as a
+   second argument rather than the window editing a finished document, so a
+   file added or removed in the window — the library an error asks for, say —
+   is recognised again with every answer kept. Recognition is cached by the set
+   of files, so an answer does not read them again.
+5. **Collection names are kept** in `project.source.collections`, for the
+   export of step 6. The window holds a name against the collection's files,
+   not its position, so it stays with that collection when files change.
+6. **The window keeps no state.** Closed, the import starts over.
+
+A file that is JSON but cannot be read or recognised is a problem the window
+shows, with its name, like any other. The window lists each file with the
+collection and mode it was read as, takes
+more files or removes one, and shows what stops the import above everything
+else; then the project and theme names, the collections, the palette's groups
+with their swatches and notes, the roles by area with the per-hue families, the
+preview-kind questions and the warnings.
+

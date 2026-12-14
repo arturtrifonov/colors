@@ -36,11 +36,16 @@ function colorOf(value) {
     return null
   }
   if (value && typeof value === 'object' && 'components' in value) {
-    const color = /** @type {{components:number[], alpha?:number, hex?:string, colorSpace?:string}} */ (value)
-    const colorSpace = color.colorSpace ?? 'srgb'
+    const color = /** @type {{components:unknown, alpha?:unknown, hex?:string, colorSpace?:string}} */ (value)
+    // A value shaped like a colour but malformed reads as a colour with no HEX,
+    // which the import reports, rather than stopping the reading.
+    const components = Array.isArray(color.components) && color.components.length >= 3 && color.components.slice(0, 3).every(c => typeof c === 'number' && Number.isFinite(c))
+      ? /** @type {number[]} */ (color.components) : null
+    const alpha = typeof color.alpha === 'number' && Number.isFinite(color.alpha) ? Math.min(1, Math.max(0, color.alpha)) : 1
+    const colorSpace = typeof color.colorSpace === 'string' ? color.colorSpace : 'srgb'
     const hex = typeof color.hex === 'string' && HEX.test(color.hex) ? color.hex.slice(0, 7).toLowerCase()
-      : colorSpace === 'srgb' ? toHex(color.components) : null
-    return { hex, alpha: color.alpha ?? 1, colorSpace }
+      : colorSpace === 'srgb' && components ? toHex(components) : null
+    return { hex, alpha, colorSpace }
   }
   return null
 }
