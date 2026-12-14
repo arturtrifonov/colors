@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { Accordion, DropdownItemDefault, InputSearch, Select, Switcher, SwitcherItem } from '@stylos/ui'
+  import { Accordion, Button, DropdownItemDefault, InputSearch, InputText, Modal, Select, Switcher, SwitcherItem } from '@stylos/ui'
+  import { KINDS, KIND_LABELS } from './project.mjs'
+  import type { RoleKind } from './project.mjs'
   import { roleLabel } from './role-groups.mjs'
   import RoleCard from './RoleCard.svelte'
   import RoleInspector from './RoleInspector.svelte'
@@ -15,6 +17,17 @@
   const backgrounds = $derived(editor.grounds)
   const ground = $derived(backgrounds.some(role => role.path === comparePath) ? comparePath : backgrounds.find(role => role.path === 'background/base')?.path ?? backgrounds[0]?.path ?? '')
   const selectedRole = $derived(editor.roles.find(role => role.path === editor.selectedRolePath))
+  // A new role: its path and how it is shown; Stylos's draft records no new roles.
+  let adding = $state(false)
+  let newPath = $state('')
+  let newKind = $state<RoleKind>('surface')
+  let addProblem = $state('')
+  // A refused role is said in the dialog, by its path, not behind it.
+  function add() {
+    if (editor.addRole(newPath, newKind)) { adding = false; newPath = ''; addProblem = ''; return }
+    addProblem = editor.notice
+    editor.notice = ''
+  }
   const count = (area: (typeof groups)[number]) => area.sections.reduce((total, section) => total + section.families.reduce((sum, family) => sum + family.roles.length, 0), 0)
 </script>
 
@@ -28,6 +41,9 @@
         <SwitcherItem value="context" labelText="In context" />
         <SwitcherItem value="swatches" labelText="Swatches" />
       </Switcher>
+      {#if !special && !editor.isStylos}
+        <Button variant="outline" tone="base" size="small" labelText="Add role" onclick={() => { adding = true }} />
+      {/if}
       <div class="ground-field">
         <Select size="small" labelText="Preview background" bind:value={() => ground, path => { comparePath = path }} inputText={ground} maxHeight="280px">
           {#each backgrounds as role (role.path)}<DropdownItemDefault value={role.path} labelText={role.path} />{/each}
@@ -57,8 +73,23 @@
         </Accordion>
       </div>
     {:else}
-      <p class="empty-state">No roles match “{filter}”.</p>
+      <p class="empty-state">{filter ? `No roles match “${filter}”.` : special ? 'No role is made by a hue-family rule.' : 'No roles yet. Add the first with Add role.'}</p>
     {/each}
   </section>
   {#if !special && selectedRole}{#key selectedRole.path}<RoleInspector {editor} role={selectedRole} comparePath={ground} />{/key}{/if}
 </div>
+
+{#if adding}
+  <Modal size="small" headingText="Add role" bind:isOpen={adding} closeAccessibleName="Close"
+    primaryButtonText="Add" primaryButtonTone="primary" primaryButtonState={newPath.trim() ? 'default' : 'disabled'} onprimaryclick={add}
+    secondaryButtonText="Cancel" onsecondaryclick={() => { adding = false }}>
+    <div class="add-role">
+      <InputText size="small" labelText="Path" hasPlaceholder placeholderText="surface/primary/default"
+        bind:value={() => newPath, text => { newPath = text; addProblem = '' }} validation={addProblem ? 'error' : 'off'}
+        hasAdditionalText additionalText={addProblem || 'Levels split by “/”. It starts bound to the first palette colour in every theme.'} />
+      <Select size="small" labelText="Shown as" inputText={KIND_LABELS[newKind]} bind:value={() => newKind, kind => { newKind = kind as RoleKind }}>
+        {#each KINDS as kind (kind)}<DropdownItemDefault value={kind} labelText={KIND_LABELS[kind]} />{/each}
+      </Select>
+    </div>
+  </Modal>
+{/if}

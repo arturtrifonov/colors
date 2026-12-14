@@ -15,6 +15,9 @@
   import ImportReview from './ImportReview.svelte'
   import PaletteView from './PaletteView.svelte'
   import ProjectBar from './ProjectBar.svelte'
+  import ProjectsWindow from './ProjectsWindow.svelte'
+  import HistoryWindow from './HistoryWindow.svelte'
+  import { emptyProject } from './new-project.mjs'
   import RolesView from './RolesView.svelte'
   import ServerWorkspace from './ServerWorkspace.svelte'
 
@@ -137,27 +140,82 @@
     const done = await reopenAfter(async project => ({ ...(await place.publish!(record.id, record.revision)), draft: project === editor.base ? null : project }))
     if (done) editor.notice = `${done.record.name} published. Its address now serves the saved revision.`
   })
-  function duplicate() {
-    const copy = structuredClone(editor.project)
+  // Project actions by list key: STYLOS_ID, a browser id, or SERVER + a server id.
+  const placeOf = (key: string) => key.startsWith(SERVER) ? serverStore : store
+  const idOf = (key: string) => key.startsWith(SERVER) ? key.slice(SERVER.length) : key
+  /** What a project holds now: the open one's draft, a kept one's draft or saved revision. */
+  async function contentOf(key: string): Promise<Project> {
+    if (key === keyOf(editor.source)) return editor.project
+    if (key === STYLOS_ID) return stylosSource(untrack(() => snapshot)).restore()
+    const place = placeOf(key)
+    if (!place) throw new Error('Sign in to reach server projects.')
+    const record = await place.open(idOf(key))
+    return record.draft ?? record.saved
+  }
+  const duplicate = (key: string) => task(async () => {
+    const copy = structuredClone(await contentOf(key))
     delete copy.source
-    copy.name = `${editor.source.name} copy`
-    addProject(copy, { place: editor.source.store ?? store, notice: `${copy.name} created from ${editor.source.name}${editor.changes.length ? ', with its unsaved changes' : ''}.` })
-  }
-  function copyToServer() {
-    if (!serverStore || !editor.source.record) return
-    const unsaved = editor.changes.length > 0
-    addProject(editor.base, { place: serverStore, draft: unsaved ? editor.project : null,
-      notice: `${editor.source.name} copied to the server${unsaved ? ', with its unsaved changes as its draft' : ''}. The copy in this browser stays.` })
-  }
-  const remove = () => task(async () => {
-    const record = editor.source.record, place = editor.source.store
-    if (!record || !place || !window.confirm(`Delete ${record.name} and its revisions ${where(place)}? Download it first if you need it.`)) return
+    copy.name = `${copy.name} copy`
+    const place = key === STYLOS_ID ? store : placeOf(key) ?? store
+    const record = await place.create(copy)
     await settle()
+    await refresh(place)
+    openRecord(record, place, editor)
+    editor.notice = `${copy.name} created and opened.`
+  })
+  const downloadProject = (key: string) => task(async () => {
+    const project = await contentOf(key)
+    const file = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'}.colors.json`
+    download(file, JSON.stringify(project, null, 2) + '\n')
+  })
+  const copyToServer = (key: string) => task(async () => {
+    if (!serverStore) throw new Error('Sign in to copy a project to the server.')
+    const open = key === keyOf(editor.source)
+    if (open) await settle()
+    const record = await store.open(idOf(key))
+    const draft = open ? (editor.changes.length ? editor.project : null) : record.draft
+    await serverStore.create(open ? editor.base : record.saved, draft)
+    await refresh(serverStore)
+    editor.notice = `${record.name} copied to the server${draft ? ', with its unsaved changes as its draft' : ''}. The copy in this browser stays.`
+  })
+  /** A rename is a revision of its own; unsaved edits stay a draft, renamed too. */
+  const rename = (key: string, name: string) => task(async () => {
+    const place = placeOf(key)
+    if (!place) throw new Error('Sign in to rename server projects.')
+    const open = key === keyOf(editor.source)
+    if (open) await settle()
+    const record = await place.open(idOf(key))
+    const next = await place.save(record.id, { ...record.saved, name }, record.revision)
+    // The open project's draft is read after the requests, so edits made while
+    // they ran are kept, as Save keeps them.
+    const draft = open ? (editor.changes.length ? editor.project : null) : record.draft
+    const kept = draft ? { ...draft, name } : null
+    if (kept) await place.keepDraft(record.id, kept)
+    await refresh(place)
+    if (open) {
+      const latest = editor.changes.length ? { ...editor.project, name } : null
+      openRecord({ ...next, draft: latest }, place, editor)
+    }
+    editor.notice = `${record.name} renamed ${name}.`
+  })
+  const remove = (key: string) => task(async () => {
+    const place = placeOf(key)
+    if (!place) throw new Error('Sign in to delete server projects.')
+    const record = await place.open(idOf(key))
+    if (!window.confirm(`Delete ${record.name} and its revisions ${where(place)}? Download it first if you need it.`)) return
+    const open = key === keyOf(editor.source)
+    if (open) await settle()
     await place.remove(record.id, record.revision)
     await refresh(place)
-    editor = stylos(editor)
+    if (open) editor = stylos(editor)
     editor.notice = `${record.name} deleted.`
   })
+  const newProject = (name: string) => {
+    try { addProject(emptyProject(name), { notice: `${name.trim()} created: Light and Dark, one neutral ramp. Add roles in Semantic.` }) }
+    catch (error) { editor.notice = (error as Error).message }
+  }
+  let choosingProject = $state(false)
+  let showingHistory = $state(false)
   const VIEWS = $derived<View[]>(editor.scale ? ['Palette', 'Semantic', 'Special', 'Changes'] : ['Palette', 'Semantic', 'Changes'])
   const viewLabel = (view: View) => view === 'Special' && !editor.isStylos ? 'Families' : view
   let fileInput: HTMLInputElement
@@ -214,8 +272,17 @@
     </div>
   </header>
 
-  <ProjectBar {editor} {projects} {serverProjects} signedIn={Boolean(serverStore)} {busy} current={keyOf(editor.source)}
-    onSwitch={switchTo} onSave={save} onPublish={publish} onDuplicate={duplicate} onCopyToServer={copyToServer} onRemove={remove} />
+  <ProjectBar {editor} {busy} onProjects={() => { choosingProject = true }} onHistory={() => { showingHistory = true }} onSave={save} onPublish={publish} />
+  {#if choosingProject}
+    <ProjectsWindow {projects} {serverProjects} signedIn={Boolean(serverStore)} current={keyOf(editor.source)} {busy}
+      onClose={() => { choosingProject = false }} onOpen={switchTo} onNew={newProject} onImport={() => fileInput.click()}
+      onRename={rename} onDuplicate={duplicate} onDownload={downloadProject} onRemove={remove} onCopyToServer={copyToServer} />
+  {/if}
+  {#if showingHistory && editor.source.record && editor.source.store}
+    <HistoryWindow store={editor.source.store} record={editor.source.record} onClose={() => { showingHistory = false }}
+      onCompare={(project, label) => { editor.reference = { project, label }; editor.view = 'Changes' }}
+      onRestore={(project, label) => editor.restore(project, label)} />
+  {/if}
   {#if exporting && editor.isStylos}<FigmaExport {editor} onClose={() => { exporting = false }} />{/if}
   {#if importing}
     <ImportReview inputs={importing} onClose={() => { importing = null }}

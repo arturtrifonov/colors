@@ -160,14 +160,25 @@ writes to IndexedDB, or to memory for the life of the page where IndexedDB is
 unavailable. A kept project is its last saved revision plus a draft written on
 every edit; Save records the draft as a new revision, refused when the project
 was saved elsewhere since it was opened, and the browser keeps the last 50
-revisions. The project list beside the header holds Stylos and every kept
-project; Open JSON with a `colors-project` file adds one, token files make one
-(below), Duplicate copies what is open, Download saves the project as a file, and Delete removes a project and
-its revisions.
+revisions. The button beside the header, named after the open project, opens
+the Projects window (`src/ProjectsWindow.svelte`): Stylos and every kept
+project, where each is kept, when it was saved and whether it holds an unsaved
+draft. From there a project is opened, renamed — a revision of its own, with
+any unsaved edits kept as its draft —, duplicated with its draft, downloaded,
+copied to the server or deleted. New project starts an empty one
+(`src/new-project.mjs`): Light and Dark, one neutral ramp of eleven steps
+built in OKLCH and shared by both, no roles; Semantic's Add role and the
+inspector's Delete role build its roles, a role others follow is not deleted,
+and Revert removes a role added since the project was opened. Import token
+files… and Open JSON with a `colors-project` file add one too. History
+(`src/HistoryWindow.svelte`) lists the open project's saved revisions:
+Compare shows in Changes how the draft differs from one, without reverts;
+Restore makes it the draft, as one edit that Undo takes back, and Save records
+it as a new revision — history is never rewritten.
 
 `src/server-store.mjs` is the same `ProjectStore` over the owner's server
-(`apps/colors-server`). Signed in, server projects join the list marked
-`· server`; their draft is kept on the server, Publish serves the saved revision
+(`apps/colors-server`). Signed in, server projects join the Projects window,
+kept on the Server; their draft is kept on the server, Publish serves the saved revision
 at the project's public address, and Copy to server keeps a browser project
 there with its revision and draft. `src/server.svelte.ts` holds the owner's
 session for the list and the Stylos workspace.

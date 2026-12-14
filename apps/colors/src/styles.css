@@ -226,3 +226,14 @@ main { width: 100%; max-width: 1900px; padding: 20px 24px 40px; margin: 0 auto; 
 .view-tabs { flex: 1 1 340px; min-width: 0; }
 .role-about { display: flex; flex-direction: column; gap: var(--stylos-dimension-gap-g-0_750); padding: var(--stylos-dimension-gap-g-1_000) var(--stylos-dimension-gap-g-1_250); border-bottom: var(--stylos-border-width-normal) solid var(--stylos-color-border-default); }
 .role-about p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--stylos-color-text-secondary); }
+.add-role { display: flex; flex-direction: column; gap: var(--stylos-dimension-gap-g-1_000); margin-top: var(--stylos-dimension-gap-g-1_000); }
+.changes-actions { display: flex; flex-wrap: wrap; gap: var(--stylos-dimension-gap-g-0_500); }
+.projects-window { width: 100%; display: flex; flex-direction: column; gap: var(--stylos-dimension-gap-g-1_000); margin-top: var(--stylos-dimension-gap-g-1_000); }
+.projects-start { display: flex; flex-wrap: wrap; align-items: end; gap: var(--stylos-dimension-gap-g-0_750); }
+.projects-start .import-note { flex: 1 1 260px; }
+.projects-table tr.current th { color: var(--stylos-color-text-primary); }
+.projects-table th { display: table-cell; }
+.projects-name { margin-inline-end: var(--stylos-dimension-gap-g-0_500); }
+.projects-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--stylos-dimension-gap-g-0_250); }
+.projects-rename { display: flex; align-items: center; gap: var(--stylos-dimension-gap-g-0_500); }
+.projects-problem { color: var(--stylos-color-text-danger); }

@@ -3,6 +3,7 @@ import { registerIcons } from '@stylos/ui'
 import darkMode from '@stylos/ui/icons/dark_mode'
 import download from '@stylos/ui/icons/download'
 import fileOpen from '@stylos/ui/icons/file_open'
+import folderOpen from '@stylos/ui/icons/folder_open'
 import lightMode from '@stylos/ui/icons/light_mode'
 import redo from '@stylos/ui/icons/redo'
 import undo from '@stylos/ui/icons/undo'
@@ -16,7 +17,7 @@ import { OPEN_STORAGE, STYLOS_ID } from './source.mjs'
 import { migrateSingleProject, openBrowserStore } from './storage.mjs'
 import type { ProjectRecord } from './storage.mjs'
 
-registerIcons(darkMode, download, fileOpen, lightMode, redo, undo)
+registerIcons(darkMode, download, fileOpen, folderOpen, lightMode, redo, undo)
 
 const root = document.getElementById('root')!
 

@@ -246,6 +246,30 @@ export function addStep(project, step, valueFor) {
   return next
 }
 
+const ROLE_PATH = /^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/i
+
+/** Add a role, bound in every theme to one binding.
+ * @param {Project} project @param {string} path @param {Binding} binding @param {RoleKind|null} [kind] */
+export function addRole(project, path, binding, kind = null) {
+  if (!ROLE_PATH.test(path)) throw new Error('Name the role with letters, numbers and hyphens, its levels split by “/”.')
+  if (allRoles(project).has(path)) throw new Error(`${path} is already a role.`)
+  if (kind !== null && !KINDS.includes(kind)) throw new Error('Unknown kind.')
+  const next = clone(project)
+  next.roles[path] = { bindings: { [SHARED]: structuredClone(binding) }, kind }
+  return next
+}
+
+/** Remove a role; refused while another role follows it.
+ * @param {Project} project @param {string} path */
+export function removeRole(project, path) {
+  if (!own(project.roles, path)) throw new Error(allRoles(project).has(path) ? `${path} is made by a hue-family rule; change the rule instead.` : `Unknown role: ${path}.`)
+  const followers = [...allRoles(project)].filter(([other, role]) => other !== path && Object.values(role.bindings).some(binding => 'role' in binding && binding.role === path)).map(([other]) => other)
+  if (followers.length) throw new Error(`${followers.join(', ')} ${followers.length === 1 ? 'follows' : 'follow'} ${path}. Bind ${followers.length === 1 ? 'it' : 'them'} elsewhere first.`)
+  const next = clone(project)
+  delete next.roles[path]
+  return next
+}
+
 /** Remove colours; refused while a role, rule or the remaining palette needs them.
  * @param {Project} project @param {string[]} paths */
 export function removeColors(project, paths) {

@@ -49,8 +49,8 @@ Estimated on 2026-11-25 at 22–34 focused days.
 | 2 | Storage interface, browser and server projects, Stylos migration | 4–6 days | Built, 2026-12-14 (Stylos) |
 | 3 | DTCG and Figma-export reader: token files become a project | 2–3 days | Built, §3 |
 | 4 | The "what was recognised" review: questions answered before a project is made | 4–6 days | Built, §4 |
-| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Roles built, §5; projects next |
-| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | |
+| 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Built, §5 |
+| 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | Next |
 
 Waiting on the owner, outside the order: passkey sign-in and the signed-in
 editor on the live host, and Apply/Undo in the Figma plugin's panel.
@@ -191,4 +191,24 @@ roles first, then projects.
   that closes a cycle is refused. Stylos roles keep the step picker alone.
 - **Every hue-family rule** is shown and edited in Families; rule lines are
   addressed by rule, so a project may have several.
+
+### Projects — built
+
+- **The Projects window** takes the place of the header's project list: Stylos
+  and every kept project with where it is kept, when it was saved and whether an
+  unsaved draft waits. A project is opened, renamed, duplicated with its draft,
+  downloaded, copied to the server or deleted from there.
+- **Renaming is a revision of its own.** The project's saved revision is saved
+  again under the new name, and unsaved edits stay its draft, renamed too; no
+  store or server route changes.
+- **New project** makes an empty project: Light and Dark, one neutral ramp of
+  eleven steps (OKLCH lightness 97 to 17, no chroma) shared by both, no roles.
+  **Add role** takes a path and how the role is shown, and binds it in every
+  theme to the first palette colour, for the inspector to bind from there;
+  **Delete role** is refused while another role follows it, and a role made by a
+  rule is changed through the rule. Reverting a role added since the project was
+  opened removes it. Stylos offers neither: its draft records no new roles.
+- **History** lists the open project's saved revisions. Compare shows in Changes
+  how the draft differs from one, with no reverts; Restore makes it the draft as
+  one edit, which Undo takes back and Save records as a new revision.
 

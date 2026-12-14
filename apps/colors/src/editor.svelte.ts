@@ -7,7 +7,7 @@ import { wcagContrast } from './huetone/shared/color'
 import { spaceName } from './huetone/shared/types'
 import type { LCH } from './huetone/shared/types'
 import { colorCss } from './model.mjs'
-import { FORMAT, addRamp, addStep, allRoles, colorValue, diffProjects, groupById, lastSegment, resolveRole, setColor } from './project.mjs'
+import { FORMAT, addRamp, addRole, addStep, allRoles, colorValue, diffProjects, groupById, lastSegment, removeRole, resolveRole, setColor } from './project.mjs'
 import type { Binding, Project, RoleKind } from './project.mjs'
 import { assignRole, assignRuleLine, dependentRoles, groupOf, removeAddition, revertColor, revertRole, revertRuleLine, setRoleKind } from './session.mjs'
 import { stylosChangesFromProject, stylosStateFromProject } from './stylos-project.mjs'
@@ -288,6 +288,30 @@ export class Editor {
     this.attempt(() => assignRole(this.project, this.base, path, theme, binding))
   }
   setKind = (path: string, kind: RoleKind | null) => { this.attempt(() => setRoleKind(this.project, path, kind)) }
+  /** A new role, bound in every theme to the first palette colour; the
+   * inspector binds it from there. Returns whether it was added. */
+  addRole = (path: string, kind: RoleKind | null) => {
+    const first = this.project.palette.groups.find(group => group.members.length)!.members[0]
+    const added = this.attempt(() => addRole(this.project, path.trim(), { palette: first }, kind))
+    if (added) this.selectedRolePath = path.trim()
+    return added
+  }
+  removeRole = (path: string) => {
+    if (this.attempt(() => removeRole(this.project, path)) && this.selectedRolePath === path) this.selectedRolePath = ''
+  }
+
+  /** A saved revision the Changes view compares the draft with, in place of
+   * the opened one; nothing is edited while it is shown. */
+  reference = $state.raw<{ project: Project; label: string } | null>(null)
+  comparison = $derived(this.reference ? diffProjects(this.reference.project, this.project) : null)
+  /** A revision becomes the draft, as one edit: Undo brings the draft back,
+   * and Save records it as a new revision. History is not rewritten. */
+  restore = (project: Project, label: string) => {
+    if (this.commit(structuredClone(project))) {
+      this.reference = null
+      this.notice = `${label.charAt(0).toUpperCase()}${label.slice(1)} is now the draft. Save keeps it as a new revision; Undo brings the previous draft back.`
+    }
+  }
   descriptionOf = (path: string) => this.project.roles[path]?.description ?? null
   revertRole = (path: string, theme?: string) => { this.attempt(() => revertRole(this.project, this.base, path, theme)) }
   assignScale = (ruleId: string, template: string, theme: string, target: string) => {
