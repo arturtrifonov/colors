@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   import { Button, ButtonIcon, Icon, Link, Switcher, SwitcherItem, TabItem, TabsHorizontal, AlertInline, ToggleLabel } from '@stylos/ui'
   import { Editor, download } from './editor.svelte'
-  import type { View } from './editor.svelte'
+  import type { TokenInput, View } from './editor.svelte'
   import type { Snapshot } from './model.mjs'
   import type { Project } from './project.mjs'
   import { OPEN_STORAGE, STYLOS_ID, projectSource, stylosSource } from './source.mjs'
@@ -12,6 +12,7 @@
   import { Server } from './server.svelte'
   import ChangesView from './ChangesView.svelte'
   import FigmaExport from './FigmaExport.svelte'
+  import ImportReview from './ImportReview.svelte'
   import PaletteView from './PaletteView.svelte'
   import ProjectBar from './ProjectBar.svelte'
   import RolesView from './RolesView.svelte'
@@ -29,6 +30,7 @@
   function start(source: Source, from?: Editor) {
     const next = new Editor(source)
     next.onProject = (project, notice) => addProject(project, notice ? { notice } : {})
+    next.onImport = inputs => { importing = inputs }
     if (from) {
       next.view = from.view === 'Special' && !next.scale ? 'Palette' : from.view
       if (next.themes.some(theme => theme.id === from.theme)) next.theme = from.theme
@@ -53,6 +55,7 @@
     if (untrack(() => initialNotice)) opened.notice = untrack(() => initialNotice)
     return opened
   }
+  let importing = $state.raw<TokenInput[] | null>(null)
   let editor = $state.raw(first())
   let projects = $state.raw(untrack(() => initialProjects))
   let serverProjects = $state.raw<ProjectSummary[]>([])
@@ -214,6 +217,10 @@
   <ProjectBar {editor} {projects} {serverProjects} signedIn={Boolean(serverStore)} {busy} current={keyOf(editor.source)}
     onSwitch={switchTo} onSave={save} onPublish={publish} onDuplicate={duplicate} onCopyToServer={copyToServer} onRemove={remove} />
   {#if exporting && editor.isStylos}<FigmaExport {editor} onClose={() => { exporting = false }} />{/if}
+  {#if importing}
+    <ImportReview inputs={importing} onClose={() => { importing = null }}
+      onCreate={(project, notice) => { importing = null; addProject(project, { notice }) }} />
+  {/if}
   {#if editor.isStylos}<ServerWorkspace {editor} {server} />{/if}
 
   <main>

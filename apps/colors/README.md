@@ -179,9 +179,15 @@ files lack — is an error, and nothing is made; what it cannot tell — a
 collection's name, a role's preview kind — is a question, and the project is
 made.
 
-In the editor, Open JSON takes several files at once: token files become a new
-project in this browser, and the notice says what was made and what is still to
-settle. `report.mjs` prints the recognition:
+In the editor, Open JSON takes several files at once, and token files open the
+import review (`src/ImportReview.svelte`, [`PLAN.md`](../../PLAN.md) §4): each
+file with the collection and mode it was read as, more files added or one
+removed, what stops the import, and what was recognised — themes, collections,
+palette groups, roles and per-hue families. The person names the project, its
+themes and unnamed collections, sets preview kinds the export does not tell, and
+keeps a family as a rule or as separate roles; `build.mjs` takes these answers as
+overrides of the recognition. Create project keeps it in this browser; Cancel
+leaves nothing. `report.mjs` prints the recognition:
 
 ```sh
 npm run import:report -- path/to/export-folder

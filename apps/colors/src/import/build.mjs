@@ -2,8 +2,10 @@
 // variable export or plain DTCG goes in, a `colors-project` document comes
 // out, with what the import could not settle as questions. Errors stop the
 // import: nothing is made of files whose references do not resolve. Questions
-// do not: the project is made, and the review (step 4) is where they are
-// answered. No filesystem or browser APIs: the caller hands in parsed documents.
+// do not: the project is made. The review (PLAN.md §4) answers them as
+// overrides of what was recognised — names, preview kinds, families kept as
+// roles — passed back in here, so a file added later keeps the answers given.
+// No filesystem or browser APIs: the caller hands in parsed documents.
 
 import { FORMAT, HUE, SHARED, VERSION, validateProject } from '../project.mjs'
 import { analyse, kindOf } from './infer.mjs'
@@ -12,8 +14,17 @@ import { readDocuments } from './read.mjs'
 /** @typedef {import('../project.mjs').Project} Project */
 /** @typedef {import('../project.mjs').Binding} Binding */
 /** @typedef {import('./read.mjs').TokenFile} TokenFile */
-/** @typedef {{type:'collection-name', collection:string, message:string}|{type:'kind', roles:string[], message:string}} Question */
-/** @typedef {{project:Project|null, errors:string[], warnings:string[], questions:Question[], summary:ReturnType<typeof analyse>['summary']}} ImportResult */
+/** @typedef {import('../project.mjs').RoleKind} RoleKind */
+/** Roles and rule lines (templates with `{hue}`) without a preview kind.
+ * @typedef {{type:'collection-name', collection:string, message:string}|{type:'kind', roles:string[], lines:string[], message:string}} Question */
+/** A family of roles repeated for every hue, as a rule or kept as roles.
+ * @typedef {{id:string, templates:string[], hues:string[], folded:boolean}} Family */
+/** What the person answered in the review. Kinds are keyed by role path or by
+ * a rule line's template; a family is kept as roles when any of its templates
+ * is in `keepRoles`.
+ * @typedef {{name?:string, themes?:Record<string,string>, collections?:Record<string,string>, kinds?:Record<string,RoleKind>, keepRoles?:string[]}} Overrides */
+/** @typedef {{project:Project|null, errors:string[], warnings:string[], questions:Question[], summary:ReturnType<typeof analyse>['summary'],
+ *   files:{name:string, mode:string|null, collection:string|null}[], themes:{id:string, name:string, mode:string}[], families:Family[]}} ImportResult */
 
 const WORD = /[\s._-]+/
 const parentOf = (/** @type {string} */ path) => path.split('/').slice(0, -1).join('/')
@@ -44,19 +55,33 @@ export function themesOf(modes) {
   })
 }
 
-/** @param {{name:string, document:any}[]} inputs @param {{name?:string}} [options] @returns {ImportResult} */
-export function importProject(inputs, { name = 'Imported colours' } = {}) {
-  return buildProject(readDocuments(inputs), { name })
+/** @param {{name:string, document:any}[]} inputs @param {Overrides} [overrides] @returns {ImportResult} */
+export function importProject(inputs, overrides = {}) {
+  return buildProject(readDocuments(inputs), overrides)
 }
 
-/** @param {TokenFile[]} files @param {{name?:string}} [options] @returns {ImportResult} */
-export function buildProject(files, { name = 'Imported colours' } = {}) {
-  const { summary, collections, target } = analyse(files)
+/** Recognition depends on the files alone; answers are applied on top of it,
+ * so a review that changes only answers does not read the files again. */
+const analyses = new WeakMap()
+
+/** @param {TokenFile[]} files @param {Overrides} [overrides] @returns {ImportResult} */
+export function buildProject(files, overrides = {}) {
+  const name = overrides.name?.trim() || 'Imported colours'
+  const kindAnswers = overrides.kinds ?? {}
+  if (!analyses.has(files)) analyses.set(files, analyse(files))
+  const { summary, collections, target } = analyses.get(files)
   const errors = summary.issues.filter(issue => issue.level === 'error').map(issue => issue.message)
   const warnings = summary.issues.filter(issue => issue.level !== 'error').map(issue => issue.message)
   /** @type {Question[]} */
   const questions = []
-  const done = (/** @type {Project|null} */ project) => ({ project: errors.length ? null : project, errors: [...new Set(errors)], warnings: [...new Set(warnings)], questions, summary })
+  /** @type {ImportResult['themes']} */
+  let themes = []
+  /** @type {Family[]} */
+  let families = []
+  const owners = new Map(collections.flatMap(c => c.files.map(file => [file, c.id])))
+  const read = files.map(file => ({ name: file.name, mode: file.mode, collection: owners.get(file) ?? null }))
+  /** @returns {ImportResult} */
+  const done = (/** @type {Project|null} */ project) => ({ project: errors.length ? null : project, errors: [...new Set(errors)], warnings: [...new Set(warnings)], questions, summary, files: read, themes, families })
   /** @typedef {(typeof collections)[number]} Collection */
 
   const roleCollections = collections.filter(c => c.kind === 'roles' || c.kind === 'mixed')
@@ -74,8 +99,8 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
   /** @param {TokenFile} file */
   const keyOf = file => file.mode ?? file.name
   const lead = (roleCollections.length ? roleCollections : paletteCollections).reduce((a, b) => b.files.length > a.files.length ? b : a)
-  const themes = lead.files.length === 1 && lead.files[0].mode === null ? [{ id: 'default', name: 'Default', mode: keyOf(lead.files[0]) }]
-    : themesOf(lead.files.map(keyOf))
+  themes = (lead.files.length === 1 && lead.files[0].mode === null ? [{ id: 'default', name: 'Default', mode: keyOf(lead.files[0]) }]
+    : themesOf(lead.files.map(keyOf))).map(theme => ({ ...theme, name: overrides.themes?.[theme.id]?.trim() || theme.name }))
   /** A collection's file for a theme: its only file, or the one of the theme's mode. @param {Collection} c @param {typeof themes[number]} theme */
   const fileFor = (c, theme) => c.files.length === 1 ? c.files[0] : c.files.find(file => keyOf(file) === theme.mode) ?? null
   for (const c of collections.filter(c => c.kind !== 'other' && c.files.length > 1)) {
@@ -233,7 +258,7 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
     const values = Object.values(bindings)
     const shared = themes.length > 1 && values.length === themes.length && values.every(b => json(b) === json(values[0]))
     const first = c.files[0].tokens.get(path)
-    const { kind } = kindOf(path, first?.scopes ?? null)
+    const kind = Object.hasOwn(kindAnswers, path) ? kindAnswers[path] : kindOf(path, first?.scopes ?? null).kind
     roles[path] = {
       bindings: shared ? { [SHARED]: values[0] } : bindings,
       ...(Object.keys(opacity).length ? { opacity } : {}),
@@ -254,29 +279,35 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
       kind: 'import',
       format: files.some(file => file.mode !== null) ? 'figma-variables' : 'dtcg',
       modes: Object.fromEntries(themes.map(theme => [theme.id, theme.mode])),
-      collections: summary.collections.map(({ id, name, kind, modes }) => ({ id, name, kind, modes })),
+      collections: summary.collections.map(({ id, name, kind, modes }) => ({ id, name: overrides.collections?.[id]?.trim() || name, kind, modes })),
     },
   }
-  foldHueFamilies(project, summary.roles, themes)
+  families = foldHueFamilies(project, summary.roles, themes, { kinds: kindAnswers, keepRoles: overrides.keepRoles ?? [] })
 
   const checked = validateProject(project)
   errors.push(...checked.errors)
   warnings.push(...checked.warnings)
-  for (const c of summary.collections.filter(c => c.kind !== 'other' && !c.name)) {
+  for (const c of /** @type {{id:string, name:string|null, kind:string}[]} */ (project.source?.collections ?? []).filter(c => c.kind !== 'other' && !c.name)) {
     questions.push({ type: 'collection-name', collection: c.id, message: `The export does not name the collection read as ${c.id}: Figma names its files after modes.` })
   }
   const unknown = Object.entries(project.roles).filter(([, role]) => !role.kind).map(([path]) => path)
-  if (unknown.length) questions.push({ type: 'kind', roles: unknown, message: `${unknown.length} role(s) have no preview kind: neither their scopes nor their names tell it.` })
+  const lines = project.rules.flatMap(rule => Object.keys(rule.lines).filter(template => !rule.kinds?.[template]))
+  if (unknown.length || lines.length) {
+    const count = unknown.length + lines.length
+    questions.push({ type: 'kind', roles: unknown, lines, message: `${count} role(s) or rule line(s) have no preview kind: neither their scopes nor their names tell it.` })
+  }
   return done(project)
 }
 
 /** Roles repeated for every hue with one step per theme become a hue-family
  * rule, and stop being stored, when the rule gives each of them back exactly:
- * no description, no opacity, one preview kind (kept by the line), every
- * binding a palette colour of its own hue (or one fixed colour). Lines
- * covering the same hues are one rule.
- * @param {Project} project @param {ReturnType<typeof analyse>['summary']['roles']} sets @param {{id:string, name:string}[]} themes */
-function foldHueFamilies(project, sets, themes) {
+ * no description, no opacity, one preview kind (kept by the line, or the one
+ * the review gave the line), every binding a palette colour of its own hue
+ * (or one fixed colour). Lines covering the same hues are one rule. A family
+ * the review keeps as roles is listed but not folded.
+ * @param {Project} project @param {ReturnType<typeof analyse>['summary']['roles']} sets @param {{id:string, name:string}[]} themes
+ * @param {{kinds:Record<string,RoleKind>, keepRoles:string[]}} answers @returns {Family[]} */
+function foldHueFamilies(project, sets, themes, answers) {
   const ramps = new Set(project.palette.groups.filter(group => group.kind === 'ramp' && !group.alpha).map(group => group.id))
   /** @typedef {{hues:string[], lines:Record<string,Record<string,string>>, kinds:Record<string,import('../project.mjs').RoleKind>, paths:string[]}} Folded */
   /** @type {Map<string, Folded>} */
@@ -287,8 +318,8 @@ function foldHueFamilies(project, sets, themes) {
     const paths = hues.map(hue => family.template.replaceAll(HUE, hue))
     const members = paths.map(path => project.roles[path])
     if (members.some(role => !role || role.description || role.opacity)) continue
-    const kinds = new Set(members.map(role => role.kind ?? null))
-    if (kinds.size > 1) continue
+    const answered = Object.hasOwn(answers.kinds, family.template)
+    if (!answered && new Set(members.map(role => role.kind ?? null)).size > 1) continue
     /** @type {Record<string,string>} */
     const line = {}
     for (const theme of themes) {
@@ -307,21 +338,38 @@ function foldHueFamilies(project, sets, themes) {
     if (!rules.has(key)) rules.set(key, { hues, lines: {}, kinds: {}, paths: [] })
     const rule = /** @type {Folded} */ (rules.get(key))
     rule.lines[family.template] = themes.length > 1 && targets.every(t => t === targets[0]) ? { [SHARED]: targets[0] } : line
-    const kind = members[0].kind
+    const kind = answered ? answers.kinds[family.template] : members[0].kind
     if (kind) rule.kinds[family.template] = kind
     rule.paths.push(...paths)
   }
   const used = new Set()
+  /** @type {Family[]} */
+  const families = []
   for (const rule of rules.values()) {
-    const segments = Object.keys(rule.lines)[0].split('/')
+    const templates = Object.keys(rule.lines)
+    const segments = templates[0].split('/')
     const base = slug(segments[segments.indexOf(HUE) - 1] ?? '') || 'family'
     let id = base
     for (let n = 2; used.has(id); n++) id = `${base}-${n}`
     used.add(id)
+    const folded = !templates.some(template => answers.keepRoles.includes(template))
+    families.push({ id, templates, hues: rule.hues, folded })
+    if (!folded) {
+      // Kept as roles: a kind the review gave the line reaches each of them
+      // that was not given one of its own.
+      for (const template of templates) if (Object.hasOwn(answers.kinds, template)) {
+        for (const hue of rule.hues) {
+          const path = template.replaceAll(HUE, hue)
+          if (project.roles[path] && !Object.hasOwn(answers.kinds, path)) project.roles[path].kind = answers.kinds[template]
+        }
+      }
+      continue
+    }
     project.rules.push({ id, type: 'hue-family', exclude: [...ramps].filter(hue => !rule.hues.includes(hue)), lines: rule.lines,
       ...(Object.keys(rule.kinds).length ? { kinds: rule.kinds } : {}) })
     for (const path of rule.paths) delete project.roles[path]
   }
+  return families
 }
 
 /** Whether parsed JSON is a token document: some object in it has a `$value`. @param {unknown} data */

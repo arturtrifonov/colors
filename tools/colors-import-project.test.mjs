@@ -142,3 +142,44 @@ test('a folded family keeps its preview kind in the rule; one with mixed kinds i
   assert.deepEqual(mixed.rules, [])
   assert.equal(mixed.roles['text/red'].kind, 'border')
 })
+
+test('answers from the review rename, set kinds and close the questions they answer', () => {
+  const inputs = SAMPLES['shared-primitives']()
+  const first = importProject(inputs)
+  const [nameQuestion, kindQuestion] = first.questions
+  const kinds = Object.fromEntries(kindQuestion.roles.map(path => [path, 'surface']))
+  const { project, questions, themes } = importProject(inputs, {
+    name: '  Acme  ', themes: { light: 'Day', dark: ' ' }, collections: { [nameQuestion.collection]: 'semantic' }, kinds,
+  })
+  assert.equal(project.name, 'Acme')
+  assert.deepEqual(project.themes, [{ id: 'light', name: 'Day' }, { id: 'dark', name: 'Dark' }], 'a blank answer keeps the recognised name')
+  assert.deepEqual(themes.map(theme => theme.mode), ['Light', 'Dark'])
+  assert.equal(project.source.collections.find(c => c.id === nameQuestion.collection).name, 'semantic')
+  assert.deepEqual(questions, [])
+  assert.equal(project.roles[kindQuestion.roles[0]].kind, 'surface')
+})
+
+test('a family can be kept as roles, and a line without a kind is asked about', () => {
+  const ramp = () => Object.fromEntries([['100', '#eeeeee'], ['500', '#888888'], ['900', '#111111']].map(([step, hex]) => [step, { $value: hex }]))
+  const inputs = [{ name: 'tokens.json', document: { $type: 'color', blue: ramp(), red: ramp(), green: ramp(),
+    tint: Object.fromEntries(['blue', 'red', 'green'].map(hue => [hue, { $value: `{${hue}.500}` }])) } }]
+  const folded = importProject(inputs)
+  assert.deepEqual(folded.families, [{ id: 'tint', templates: ['tint/{hue}'], hues: ['blue', 'green', 'red'], folded: true }])
+  assert.deepEqual(folded.questions.find(q => q.type === 'kind').lines, ['tint/{hue}'])
+  const answered = importProject(inputs, { kinds: { 'tint/{hue}': 'surface' } })
+  assert.deepEqual(answered.project.rules[0].kinds, { 'tint/{hue}': 'surface' })
+  assert.equal(answered.questions.length, 0)
+  const kept = importProject(inputs, { keepRoles: ['tint/{hue}'], kinds: { 'tint/{hue}': 'border', 'tint/red': 'text' } })
+  valid(kept.project)
+  assert.deepEqual(kept.project.rules, [])
+  assert.equal(kept.families[0].folded, false, 'a family kept as roles is still listed, so it can be folded again')
+  assert.equal(kept.project.roles['tint/blue'].kind, 'border', 'the line kind reaches the roles')
+  assert.equal(kept.project.roles['tint/red'].kind, 'text', 'a role answered on its own keeps its answer')
+})
+
+test('the files are listed with the collection each was read as', () => {
+  const { files } = imported('library-consumer')
+  assert.deepEqual(files.map(file => [file.name, file.collection]), [
+    ['palette.light.tokens.json', 'palette.light'], ['palette.dark.tokens.json', 'palette.dark'],
+    ['Light Mode.tokens.json', 'collection-3'], ['Dark Mode.tokens.json', 'collection-3']])
+})
