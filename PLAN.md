@@ -91,8 +91,14 @@ were stated there before they were built.
 6. **A per-hue family becomes a rule only when it gives every role back.** Roles
    repeated for every hue with one step per theme, or one fixed colour, become a
    `hue-family` rule and are no longer stored, when none carries a description
-   or opacity; lines covering the same hues are one rule. Otherwise they stay
-   roles.
+   or opacity and they share one preview kind; lines covering the same hues are
+   one rule. Otherwise they stay roles.
+
+   **A rule line keeps its preview kind — owner decision, 2026-12-14**, on the
+   review's finding that folding dropped the kinds: a `hue-family` rule may
+   carry `kinds`, a preview kind by line template, and the roles a line makes
+   take it. The field is optional and `colors-project` stays version 1. A
+   Stylos draft records no such kinds and refuses them.
 7. **The import is recorded.** `project.source` keeps the format, each theme's
    mode and the collections as read, for the general export of step 6.
    Coordinates are not stored on import: the editor derives them from HEX, and

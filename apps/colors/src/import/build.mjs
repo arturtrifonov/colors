@@ -272,12 +272,14 @@ export function buildProject(files, { name = 'Imported colours' } = {}) {
 
 /** Roles repeated for every hue with one step per theme become a hue-family
  * rule, and stop being stored, when the rule gives each of them back exactly:
- * no description, no opacity, every binding a palette colour of its own hue
- * (or one fixed colour). Lines covering the same hues are one rule.
+ * no description, no opacity, one preview kind (kept by the line), every
+ * binding a palette colour of its own hue (or one fixed colour). Lines
+ * covering the same hues are one rule.
  * @param {Project} project @param {ReturnType<typeof analyse>['summary']['roles']} sets @param {{id:string, name:string}[]} themes */
 function foldHueFamilies(project, sets, themes) {
   const ramps = new Set(project.palette.groups.filter(group => group.kind === 'ramp' && !group.alpha).map(group => group.id))
-  /** @type {Map<string, {hues:string[], lines:Record<string,Record<string,string>>, paths:string[]}>} */
+  /** @typedef {{hues:string[], lines:Record<string,Record<string,string>>, kinds:Record<string,import('../project.mjs').RoleKind>, paths:string[]}} Folded */
+  /** @type {Map<string, Folded>} */
   const rules = new Map()
   for (const family of sets.flatMap(set => set.perHue.filter(item => item.consistent))) {
     const hues = [...family.hues].sort()
@@ -285,6 +287,8 @@ function foldHueFamilies(project, sets, themes) {
     const paths = hues.map(hue => family.template.replaceAll(HUE, hue))
     const members = paths.map(path => project.roles[path])
     if (members.some(role => !role || role.description || role.opacity)) continue
+    const kinds = new Set(members.map(role => role.kind ?? null))
+    if (kinds.size > 1) continue
     /** @type {Record<string,string>} */
     const line = {}
     for (const theme of themes) {
@@ -300,9 +304,11 @@ function foldHueFamilies(project, sets, themes) {
     if (Object.keys(line).length !== themes.length) continue
     const targets = Object.values(line)
     const key = hues.join(',')
-    if (!rules.has(key)) rules.set(key, { hues, lines: {}, paths: [] })
-    const rule = /** @type {{hues:string[], lines:Record<string,Record<string,string>>, paths:string[]}} */ (rules.get(key))
+    if (!rules.has(key)) rules.set(key, { hues, lines: {}, kinds: {}, paths: [] })
+    const rule = /** @type {Folded} */ (rules.get(key))
     rule.lines[family.template] = themes.length > 1 && targets.every(t => t === targets[0]) ? { [SHARED]: targets[0] } : line
+    const kind = members[0].kind
+    if (kind) rule.kinds[family.template] = kind
     rule.paths.push(...paths)
   }
   const used = new Set()
@@ -312,7 +318,8 @@ function foldHueFamilies(project, sets, themes) {
     let id = base
     for (let n = 2; used.has(id); n++) id = `${base}-${n}`
     used.add(id)
-    project.rules.push({ id, type: 'hue-family', exclude: [...ramps].filter(hue => !rule.hues.includes(hue)), lines: rule.lines })
+    project.rules.push({ id, type: 'hue-family', exclude: [...ramps].filter(hue => !rule.hues.includes(hue)), lines: rule.lines,
+      ...(Object.keys(rule.kinds).length ? { kinds: rule.kinds } : {}) })
     for (const path of rule.paths) delete project.roles[path]
   }
 }

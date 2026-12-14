@@ -35,8 +35,11 @@ test('Stylos, written as a Figma export and imported, is the project the Stylos 
   assert.deepEqual(rule.lines, expected.rules[0].lines)
   assert.deepEqual(ruleHues(project, rule), ruleHues(expected, expected.rules[0]))
   // Kinds come from the scopes the export gives. Stylos scopes its backdrop as
-  // a fill (it fills frames), where its adapter names kinds by area.
+  // a fill (it fills frames), where its adapter names kinds by area; the
+  // special scale's lines keep theirs in the rule.
   for (const [path, role] of Object.entries(project.roles)) assert.equal(role.kind, path === 'shadow/backdrop' ? 'surface' : expected.roles[path].kind, path)
+  assert.equal(ours.get('text/special/blue').kind, 'text')
+  assert.equal(ours.get('border/special/blue').kind, 'border')
 })
 
 test('one palette for every theme: a shared palette, themes only in the roles', () => {
@@ -125,4 +128,17 @@ test('one document holding primitives and the roles that use them gives both a p
   assert.deepEqual(project.palette.groups.map(group => [group.id, group.kind]), [['blue', 'ramp'], ['loose', 'loose']])
   assert.deepEqual(Object.keys(project.roles).sort(), ['accent', 'surface', 'text'])
   assert.deepEqual(project.roles.surface.bindings, { default: { palette: 'white' } })
+})
+
+test('a folded family keeps its preview kind in the rule; one with mixed kinds is not folded', () => {
+  const ramp = hue => Object.fromEntries([['100', '#eeeeee'], ['500', '#888888'], ['900', '#111111']].map(([step, hex]) => [step, { $value: hex }]))
+  const document = kinds => ({ $type: 'color', blue: ramp(), red: ramp(), green: ramp(),
+    text: Object.fromEntries(['blue', 'red', 'green'].map((hue, i) => [hue, { $value: `{${hue}.900}`, $extensions: { 'com.figma.scopes': [kinds[i]] } }])) })
+  const same = importProject([{ name: 'tokens.json', document: document(['TEXT_FILL', 'TEXT_FILL', 'TEXT_FILL']) }]).project
+  valid(same)
+  assert.deepEqual(same.rules[0].kinds, { 'text/{hue}': 'text' })
+  assert.equal(allRoles(same).get('text/red').kind, 'text')
+  const mixed = importProject([{ name: 'tokens.json', document: document(['TEXT_FILL', 'STROKE_COLOR', 'TEXT_FILL']) }]).project
+  assert.deepEqual(mixed.rules, [])
+  assert.equal(mixed.roles['text/red'].kind, 'border')
 })

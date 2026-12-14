@@ -136,7 +136,8 @@ moves the tests' pinned copy to it.
 `src/project.mjs` is the general model of standalone Colors, step 1 of the work
 order in [`PLAN.md`](../../PLAN.md) §2: a `colors-project` document with any
 number of themes, a themed or shared palette, roles bound to colours, roles or
-values, and `hue-family` rules. `src/stylos-project.mjs` reads the Stylos snapshot
+values, and `hue-family` rules, whose lines may name the preview kind of the
+roles they make. `src/stylos-project.mjs` reads the Stylos snapshot
 and `stylos-color-changes` drafts into it and writes them back. The editor holds
 a project as its state; `src/session.mjs` has the edits that compare against the
 opened project. `src/source.mjs` decides where a session's project comes from:
