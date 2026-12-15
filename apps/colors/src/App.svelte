@@ -15,6 +15,8 @@
   import ProjectExport from './ProjectExport.svelte'
   import ImportReview from './ImportReview.svelte'
   import PaletteView from './PaletteView.svelte'
+  import ColorsSignature from './ColorsSignature.svelte'
+  import ProjectActions from './ProjectActions.svelte'
   import ProjectBar from './ProjectBar.svelte'
   import ProjectsWindow from './ProjectsWindow.svelte'
   import HistoryWindow from './HistoryWindow.svelte'
@@ -199,6 +201,14 @@
     }
     editor.notice = `${record.name} renamed ${name}.`
   })
+  /** Signing out closes a server project: its store no longer has a session to write with. */
+  const signOut = () => task(async () => {
+    const remote = editor.source.store?.kind === 'server'
+    if (remote) await settle()
+    await server.signOut()
+    if (remote) editor = stylos(editor)
+    editor.notice = 'Signed out. Your browser draft is still here.'
+  })
   const remove = (key: string) => task(async () => {
     const place = placeOf(key)
     if (!place) throw new Error('Sign in to delete server projects.')
@@ -257,23 +267,26 @@
 
 <div class="app-shell">
   <header class="app-header">
-    <div class="wordmark">stylos<span class="wordmark-divider"></span><span>Colors</span></div>
-    <h1 class="header-title">{editor.isStylos ? 'The system, in color.' : editor.source.name}</h1>
+    <div class="header-path">
+      <ColorsSignature accessibleName="Colors projects" onclick={() => { choosingProject = true }} />
+      <span class="header-divider" aria-hidden="true"></span>
+      <ProjectBar {editor} {server} onProjects={() => { choosingProject = true }} onSignOut={signOut} />
+    </div>
     <div class="header-actions">
-      <Button variant="outline" tone="base" size="small" labelText="Open JSON…" hasLeadingIcon onclick={() => fileInput.click()}>
-        {#snippet leadingIcon()}<Icon name="file_open" />{/snippet}
-      </Button>
+      <span title="Open token files, a project file or a Stylos draft">
+        <Button variant="ghost" tone="base" size="small" labelText="Import" hasLeadingIcon onclick={() => fileInput.click()}>
+          {#snippet leadingIcon()}<Icon name="download" />{/snippet}
+        </Button>
+      </span>
       <input bind:this={fileInput} hidden type="file" accept=".json,application/json" multiple
         onchange={event => { void editor.loadFiles([...event.currentTarget.files ?? []]); event.currentTarget.value = '' }} />
-      <Button variant="outline" tone="base" size="small" labelText="Export for Figma…" onclick={() => { exporting = true }} />
-      <Button variant={editor.isStylos ? 'base' : 'outline'} tone={editor.isStylos ? 'primary' : 'base'} size="small" labelText={editor.isStylos ? `Save draft · ${editor.editedCount}` : 'Download'} hasLeadingIcon state={editor.editedCount || !editor.isStylos ? 'default' : 'disabled'}
-        onclick={() => { const file = editor.draftFile(); download(file.name, file.content) }}>
-        {#snippet leadingIcon()}<Icon name="download" />{/snippet}
+      <Button variant="outline" tone="base" size="small" labelText="Export for Figma" hasLeadingIcon onclick={() => { exporting = true }}>
+        {#snippet leadingIcon()}<Icon name="upload" />{/snippet}
       </Button>
+      <Button size="small" labelText={editor.editedCount ? `Review changes (${editor.editedCount})` : 'Review changes'} onclick={() => { editor.view = 'Changes' }} />
     </div>
   </header>
 
-  <ProjectBar {editor} {busy} onProjects={() => { choosingProject = true }} onHistory={() => { showingHistory = true }} onSave={save} onPublish={publish} />
   {#if choosingProject}
     <ProjectsWindow {projects} {serverProjects} signedIn={Boolean(serverStore)} current={keyOf(editor.source)} {busy}
       onClose={() => { choosingProject = false }} onOpen={switchTo} onNew={newProject} onImport={() => fileInput.click()}
@@ -290,44 +303,39 @@
     <ImportReview inputs={importing} onClose={() => { importing = null }}
       onCreate={(project, notice) => { importing = null; addProject(project, { notice }) }} />
   {/if}
-  {#if editor.isStylos}<ServerWorkspace {editor} {server} />{/if}
+  <nav class="workspace-toolbar" aria-label="Views and preview">
+    <div class="view-tabs"><TabsHorizontal size="medium" bind:value={editor.view} accessibleName="Color views">
+      {#snippet tabsSlot()}
+        {#each VIEWS as item (item)}
+          <TabItem value={item} labelText={viewLabel(item)} id={`tab-${item}`} controls="view-panel" />
+        {/each}
+      {/snippet}
+    </TabsHorizontal></div>
+    <div class="editing-toolbar">
+      <div class="history-controls" role="group" aria-label="Edit history">
+        <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Undo"
+          state={editor.history.past.length ? 'default' : 'disabled'} onclick={editor.undo}>{#snippet icon()}<Icon name="undo" />{/snippet}</ButtonIcon>
+        <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Redo"
+          state={editor.history.future.length ? 'default' : 'disabled'} onclick={editor.redo}>{#snippet icon()}<Icon name="redo" />{/snippet}</ButtonIcon>
+      </div>
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <span title={`Preview lightness in ${editor.space.toUpperCase()} without chroma. Hold B for a temporary preview.`}>
+        <ToggleLabel size="small" labelText="Grayscale"
+          bind:isChecked={() => editor.grayscale ? 'true' : 'false', checked => { editor.grayscalePinned = checked === 'true' }} />
+      </span>
+      {#key editor.themes.map(theme => theme.id).join()}
+        <Switcher size="small" tone="primary" bind:value={editor.theme} accessibleName="Palette theme">
+          {#each editor.themes as theme (theme.id)}
+            {#if theme.id === 'light' || theme.id === 'dark'}
+              <SwitcherItem value={theme.id} labelText={theme.name} hasLeadingIcon>{#snippet leadingIcon()}<Icon name={theme.id === 'light' ? 'light_mode' : 'dark_mode'} />{/snippet}</SwitcherItem>
+            {:else}<SwitcherItem value={theme.id} labelText={theme.name} />{/if}
+          {/each}
+        </Switcher>
+      {/key}
+    </div>
+  </nav>
 
   <main>
-    <div class="workspace-toolbar">
-      <div class="view-tabs"><TabsHorizontal size="small" bind:value={editor.view} accessibleName="Color views">
-        {#snippet tabsSlot()}
-          {#each VIEWS as item (item)}
-            <TabItem value={item} labelText={viewLabel(item)} id={`tab-${item}`} controls="view-panel"
-              hasBadge={item === 'Changes' && editor.editedCount > 0} numberText={String(editor.editedCount)} />
-          {/each}
-        {/snippet}
-      </TabsHorizontal></div>
-      <div class="editing-toolbar">
-        <div class="history-controls" role="group" aria-label="Edit history">
-          <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Undo"
-            state={editor.history.past.length ? 'default' : 'disabled'} onclick={editor.undo}>{#snippet icon()}<Icon name="undo" />{/snippet}</ButtonIcon>
-          <ButtonIcon variant="ghost" tone="base" size="small" accessibleName="Redo"
-            state={editor.history.future.length ? 'default' : 'disabled'} onclick={editor.redo}>{#snippet icon()}<Icon name="redo" />{/snippet}</ButtonIcon>
-        </div>
-        <span title={`Preview lightness in ${editor.space.toUpperCase()} without chroma. Hold B for a temporary preview.`}>
-          <ToggleLabel size="small" labelText="Grayscale"
-            bind:isChecked={() => editor.grayscale ? 'true' : 'false', checked => { editor.grayscalePinned = checked === 'true' }} />
-        </span>
-        {#key editor.themes.map(theme => theme.id).join()}
-          <Switcher size="small" bind:value={editor.theme} accessibleName="Palette theme">
-            {#each editor.themes as theme (theme.id)}
-              {#if theme.id === 'light' || theme.id === 'dark'}
-                <SwitcherItem value={theme.id} labelText={theme.name} hasLeadingIcon>{#snippet leadingIcon()}<Icon name={theme.id === 'light' ? 'light_mode' : 'dark_mode'} />{/snippet}</SwitcherItem>
-              {:else}<SwitcherItem value={theme.id} labelText={theme.name} />{/if}
-            {/each}
-          </Switcher>
-        {/key}
-        <span title="Reset all changes in every theme. This can be undone.">
-          <Button variant="outline" tone="base" size="small" labelText="Reset changes" state={editor.editedCount || editor.recovery ? 'default' : 'disabled'} onclick={editor.reset} />
-        </span>
-      </div>
-    </div>
-
     {#if editor.notice}
       <div class="notice">
         <AlertInline size="small" hasHeading={false} hasCloseButton closeAccessibleName="Dismiss message" hasIcon={false}
@@ -337,9 +345,14 @@
       </div>
     {/if}
 
+    <!-- Kept mounted while Stylos is open, so a save in flight is not lost on a tab switch. -->
+    {#if editor.isStylos}<div hidden={editor.view !== 'Changes'}><ServerWorkspace {editor} {server} /></div>{/if}
+
     <div id="view-panel" role="tabpanel" aria-labelledby={`tab-${editor.view}`}>
       {#if editor.view === 'Palette'}<PaletteView {editor} />
-      {:else if editor.view === 'Changes'}<ChangesView {editor} />
+      {:else if editor.view === 'Changes'}
+        <ProjectActions {editor} {busy} onHistory={() => { showingHistory = true }} onSave={save} onPublish={publish} />
+        <ChangesView {editor} />
       {:else}<RolesView {editor} special={editor.view === 'Special'} />{/if}
     </div>
   </main>

@@ -64,13 +64,13 @@ for **Use a local JSON file**.
    unrelated tokens and canvas layers are preserved; new role variables receive
    appropriate fill/stroke/effect scopes. Existing metadata remains intact.
 5. **Use a local JSON file** accepts an unpublished complete transfer exported
-   with **Export for Figma… → Advanced → Download plugin transfer**. Native DTCG
+   with **Export for Figma → Advanced → Download plugin transfer**. Native DTCG
    mode files go to Figma Variables → Import mode instead. File and paste inputs remain available if the public
    server cannot be reached. Browser draft JSON is a different format. Only the
    owner's **Save working copy → Publish colors** updates the public source.
 6. **Export palette** lives in **Collections & options**. It reads existing
    palette collections into a source-checked draft. Use **Download draft**, then
-   **Open JSON** in Colors. Figma returns opaque HEX values; graph coordinates
+   **Import** in Colors. Figma returns opaque HEX values; graph coordinates
    are omitted to avoid restoring stale LCH metadata. Semantic bindings are not
    edited by the return file.
 

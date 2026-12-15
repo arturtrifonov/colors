@@ -14,9 +14,9 @@ The editor is hosted at [colors.arturtrifonov.com](https://colors.arturtrifonov.
 The owner-requested server package is in [`deploy/colors`](../../deploy/colors/README.md).
 It serves this editor and the public `stylos-colors.figma.json` endpoint loaded
 by Stylos Tokens. Everyone can open supported JSON and edit/download a local
-draft. **Open published colors** loads the public saved palette. **Sign in with
-Pocket ID** enables owner-only **Open working copy**, **Save working copy** and
-**Publish colors**. A working save stays private until explicitly published.
+draft. **Open published colors** loads the public saved palette. **Sign in**
+in the header (Pocket ID) enables owner-only **Open working copy**, **Save working copy** and
+**Publish colors**, which sit on the Changes tab. A working save stays private until explicitly published.
 Browser drafts continue to persist locally, including across sign-in redirects.
 The server has its own revision history and rejects stale saves from other tabs.
 
@@ -66,15 +66,15 @@ npm run check           # svelte-check
   once, and a strip showing the result in all of them (FND-COLOR-14). A step must
   exist in every hue and a role keeps its own hue; only the disabled roles name
   a fixed hue (FND-COLOR-08). Clicking a card in Special opens its palette step.
-- Drafts persist locally in this browser. Open JSON / Save draft transfers a
+- Drafts persist locally in this browser. Import / Download draft (on the Changes tab) transfers a
   versioned JSON file between sessions. A SHA-256 fingerprint covers palette, semantic
   and special-scale records; a stale draft is rejected and remains downloadable
   for recovery rather than being silently overwritten.
 - Undo / Redo covers HEX and graph edits, bulk commands, row/step additions and
-  removals, role and scale assignments, opening a draft, gamut correction and Reset changes. A continuous
+  removals, role and scale assignments, opening a draft, gamut correction and Reset draft. A continuous
   graph gesture or input edit is one history entry. Ctrl/Cmd+Z undoes;
   Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Text fields keep their native text undo.
-  Reset changes sits beside Light/Dark and resets both themes; Undo recovers the
+  Reset draft sits on the Changes tab and resets both themes; Undo recovers the
   draft. History retains up to 60 actions in the current session. Reload restores
   the draft and provides one undo back to source; the full history is not saved.
 - The palette grows with the page and has no internal scrolling. On desktop the
@@ -111,7 +111,7 @@ repository through Figma and `tokens:import`; the special scale never does, beca
 `tokens/_special.yaml` is authored, so a scale change lands by adopting the proposed
 file.
 
-**Export for Figma…** downloads standard DTCG color JSON for Figma's built-in
+**Export for Figma** downloads standard DTCG color JSON for Figma's built-in
 Variables → Import mode. Each collection/mode has its own file: `palette.light`,
 `palette.dark`, `color` Light/Dark and `color.special` Light/Dark. Import palette
 collections first, then the two role collections. Names remain canonical token
@@ -121,7 +121,7 @@ objects carry values, and Figma extensions carry scopes and alias targets by nam
 Translucent aliases use the composed-color extension recorded in Figma exports.
 The Special files are separate; existing variables are not migrated or deleted.
 
-Every other project has **Export for Figma…** too (`src/figma-export.mjs`,
+Every other project has **Export for Figma** too (`src/figma-export.mjs`,
 `src/ProjectExport.svelte`): one DTCG file per collection and mode, laid out
 as the project keeps it in `figma` — the collections and modes it was imported
 from, or by default a `palette` collection with a mode per theme (one mode,
@@ -144,7 +144,7 @@ not a native-import file. It includes the full source, role bindings and graph
 coordinates for comparison and round-trip validation. **Advanced → Download
 plugin transfer** exports this protocol as `stylos-colors.plugin.json` for an
 unpublished draft. [Stylos Tokens](../figma-tokens/README.md) normally reads the
-published server endpoint directly. **Open JSON** still accepts matching plugin
+published server endpoint directly. **Import** still accepts matching plugin
 transfers and drafts; native DTCG mode files are an outbound export. Canonical
 repository updates continue through the existing Figma export and `tokens:import`
 path. The editor does not edit semantic bindings, the special scale or consumer
@@ -179,8 +179,8 @@ writes to IndexedDB, or to memory for the life of the page where IndexedDB is
 unavailable. A kept project is its last saved revision plus a draft written on
 every edit; Save records the draft as a new revision, refused when the project
 was saved elsewhere since it was opened, and the browser keeps the last 50
-revisions. The button beside the header, named after the open project, opens
-the Projects window (`src/ProjectsWindow.svelte`): Stylos and every kept
+revisions. The project button in the header, named after the open project, and
+the Colors signature beside it open the Projects window (`src/ProjectsWindow.svelte`): Stylos and every kept
 project, where each is kept, when it was saved and whether it holds an unsaved
 draft. From there a project is opened, renamed — a revision of its own, with
 any unsaved edits kept as its draft —, duplicated with its draft, downloaded,
@@ -189,7 +189,7 @@ copied to the server or deleted. New project starts an empty one
 built in OKLCH and shared by both, no roles; Semantic's Add role and the
 inspector's Delete role build its roles, a role others follow is not deleted,
 and Revert removes a role added since the project was opened. Import token
-files… and Open JSON with a `colors-project` file add one too. History
+files… and Import with a `colors-project` file add one too. History
 (`src/HistoryWindow.svelte`) lists the open project's saved revisions:
 Compare shows in Changes how the draft differs from one, without reverts;
 Restore makes it the draft, as one edit that Undo takes back, and Save records
@@ -218,7 +218,7 @@ files lack — is an error, and nothing is made; what it cannot tell — a
 collection's name, a role's preview kind — is a question, and the project is
 made.
 
-In the editor, Open JSON takes several files at once, and token files open the
+In the editor, Import takes several files at once, and token files open the
 import review (`src/ImportReview.svelte`, [`PLAN.md`](../../PLAN.md) §4): each
 file with the collection and mode it was read as, more files added or one
 removed, what stops the import, and what was recognised — themes, collections,

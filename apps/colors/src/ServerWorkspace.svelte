@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Link } from '@stylos/ui'
+  import { Button } from '@stylos/ui'
   import type { ChangeSet } from './model.mjs'
   import type { Editor } from './editor.svelte'
   import type { Server } from './server.svelte'
@@ -45,9 +45,9 @@
     if (editor.openDraft((data as Working).draft)) editor.notice = 'Server working copy opened. Undo restores your browser draft.'
     working = data as Working
   })
-  const command = (action: 'save' | 'publish' | 'logout') => task(async () => {
+  const command = (action: 'save' | 'publish') => task(async () => {
     if (!session) return
-    const url = action === 'save' ? './api/stylos' : action === 'publish' ? './api/stylos/publish' : './auth/logout'
+    const url = action === 'save' ? './api/stylos' : './api/stylos/publish'
     const response = await fetch(url, { method: action === 'save' ? 'PUT' : 'POST', headers: {
       'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf, 'If-Match': working?.revision ?? '',
     }, ...(action === 'save' ? { body: current } : {}) })
@@ -56,8 +56,7 @@
     if (response.status === 409) working = null
     if (!response.ok) throw new Error(data.message ?? 'The server could not complete this action.')
     if (action === 'save') { working = data as Working; editor.notice = 'Stylos working copy saved on the server. Published colors have not changed.' }
-    else if (action === 'publish') editor.notice = 'Saved Stylos colors published. Reload tokens in the Figma plugin to review them.'
-    else { server.signedOut(); editor.notice = 'Signed out. Your browser draft is still here.' }
+    else editor.notice = 'Saved Stylos colors published. Reload tokens in the Figma plugin to review them.'
   })
   const enabled = (condition: boolean) => condition ? 'default' as const : 'disabled' as const
 </script>
@@ -66,7 +65,7 @@
   <section class="server-workspace" aria-label="Stylos server workspace">
     <div>
       <strong>Stylos workspace</strong>
-      <span>{session ? working?.updatedAt ? `Saved ${new Date(working.updatedAt).toLocaleString()}` : 'No working copy saved yet' : 'Open JSON and edit freely. Sign in to save Stylos.'}</span>
+      <span>{session ? working?.updatedAt ? `Saved ${new Date(working.updatedAt).toLocaleString()}` : 'No working copy saved yet' : 'Edit freely here. Sign in to save Stylos on the server.'}</span>
     </div>
     <Button variant="outline" tone="base" size="small" labelText="Open published colors" state={enabled(!busy)} onclick={openPublished} />
     {#if session}
@@ -74,9 +73,6 @@
       <Button variant="outline" tone="base" size="small" labelText="Open working copy" state={enabled(!busy && working?.revision !== '0')} onclick={openWorking} />
       <Button variant="outline" tone="base" size="small" labelText="Save working copy" state={enabled(!busy && Boolean(working) && (working?.revision === '0' || current !== saved))} onclick={() => command('save')} />
       <span title="Publish the saved working copy for the Figma plugin"><Button size="small" labelText="Publish colors" state={enabled(!busy && Boolean(working) && working?.revision !== '0' && current === saved)} onclick={() => command('publish')} /></span>
-      <Button variant="ghost" tone="base" size="small" labelText="Sign out" state={enabled(!busy)} onclick={() => command('logout')} />
-    {:else}
-      <Link size="small" tone="base" href="./auth/login" labelText="Sign in with Pocket ID" />
     {/if}
   </section>
 {/if}
