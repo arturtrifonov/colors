@@ -20,8 +20,11 @@ export function createFigmaTestApi({ maxModes = 10, failWriteAt = 0 } = {}) {
         state.collections.push(collection); return collection;
       },
       createVariable(name, collection, resolvedType) {
-        const variable = { id: `variable-${++serial}`, name, resolvedType, remote: false,
+        const plugin = {};
+        const variable = { id: `variable-${++serial}`, name, resolvedType, remote: false, description: '', scopes: [],
           variableCollectionId: collection.id, valuesByMode: {},
+          getPluginData(key) { return plugin[key] ?? ''; },
+          setPluginData(key, value) { plugin[key] = String(value); },
           setValueForMode(modeId, value) { writes++; if (failWriteAt && writes === failWriteAt) throw new Error('Write failed'); this.valuesByMode[modeId] = clone(value); },
           remove() { state.variables = state.variables.filter(v => v.id !== this.id); },
         };

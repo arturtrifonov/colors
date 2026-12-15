@@ -4,6 +4,7 @@
   // FigmaExport.svelte, with the plugin transfer.
   import { Button, Modal } from '@stylos/ui'
   import { createProjectFigmaFiles, layoutOf } from './figma-export.mjs'
+  import { createFigmaTransfer } from './figma-transfer.mjs'
   import { download } from './editor.svelte'
   import type { Editor } from './editor.svelte'
 
@@ -39,5 +40,10 @@
     {/each}
   </div>
   <p class="export-note">Files hold the project as it is now, its unsaved edits included, in every theme. Roles keep their aliases and opacity; grayscale preview does not change exported colours.</p>
+  <div class="native-export-row">
+    <div><strong>Figma plugin</strong><span>A published project is read by the plugin from its address. For one not published, its local JSON option takes this transfer.</span></div>
+    <div><Button variant="outline" tone="base" size="extra small" labelText="Download plugin transfer" state={files.problem ? 'disabled' : 'default'}
+      onclick={() => download(`${editor.project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'}.figma-transfer.json`, JSON.stringify(createFigmaTransfer(editor.project), null, 2) + '\n')} /></div>
+  </div>
   </div>
 </Modal>

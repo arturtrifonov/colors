@@ -31,6 +31,7 @@ Routes:
 | `POST /api/projects/<id>/publish` | owner, origin + CSRF + If-Match | Publish the saved revision at the project's address |
 | `DELETE /api/projects/<id>` | owner, origin + CSRF + If-Match | Delete the project and its history; refused for Stylos |
 | `GET /projects/<id>.json` | public, anonymous CORS | The project's published revision, or 404 |
+| `GET /projects/<id>.figma.json` | public, anonymous CORS | The published revision as the Figma plugin applies it (`colors-figma-transfer`), or 404 |
 
 **Projects, step 2 of standalone Colors (`PLAN.md` §2).** The project routes
 are the storage protocol: the editor's server store

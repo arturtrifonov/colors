@@ -9,7 +9,7 @@ import { createDraft, importChanges, addHue } from '../apps/colors/src/model.mjs
 import { createFigmaBundle, draftFromFigmaBundle } from '../apps/colors/src/figma-bundle.mjs';
 
 const source = readFileSync(new URL('../apps/figma-tokens/code.ts', import.meta.url), 'utf8').split('// PLUGIN BOOTSTRAP')[0];
-const compiled = ts.transpileModule(source + '\nglobalThis.testing = { validateBundle, buildPlan, preview, applyPlan, exportDraft, fingerprint, rgba };', { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } }).outputText;
+const compiled = ts.transpileModule(source + '\nglobalThis.testing = { validateBundle, buildPlan, preview, applyPlan, exportDraft, fingerprint, rgba, validateTransfer, buildTransferPlan, signature };', { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } }).outputText;
 const root = new URL('../', import.meta.url).pathname;
 const snapshot = stylosSnapshot();
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -187,4 +187,92 @@ test('failed loads release the busy state and cannot reuse a previous import pla
   assert.equal(host.getWrites(), 0);
   await handle({ type: 'load', requestId: 5, text: JSON.stringify(bundle) });
   assert(host.messages.some(message => message.type === 'loaded' && message.requestId === 5));
+});
+
+// ---- Any Colors project, by its published transfer (PLAN.md §6) ----
+const { createFigmaTransfer } = await import('../apps/colors/src/figma-transfer.mjs');
+const { importProject } = await import('../apps/colors/src/import/build.mjs');
+const { SAMPLES } = await import('./lib/colors-import-samples.mjs');
+const { setColor } = await import('../apps/colors/src/project.mjs');
+const project = importProject(SAMPLES['library-consumer']()).project;
+const options = (extra = {}) => ({ allowOverwrite: false, allowRebind: false, ...extra });
+const named = (h, collection, name) => {
+  const c = h.state().collections.find(item => item.name === collection);
+  return h.state().variables.find(v => v.variableCollectionId === c.id && v.name === name);
+};
+
+test('a project transfer creates its collections and modes by name, with aliases, opacity and scopes; a repeat is unchanged', async () => {
+  const transfer = createFigmaTransfer(project);
+  const h = harness();
+  assert.doesNotThrow(() => h.api.validateTransfer(transfer));
+  const plan = h.api.buildTransferPlan(transfer, options(), h.state());
+  assert.deepEqual(clone(plan.errors), []);
+  await h.api.applyPlan(plan);
+  assert.deepEqual(h.state().collections.map(c => [c.name, c.modes.map(m => m.name)]), project.figma.collections.map(c => [c.name, Object.values(c.modes)]));
+  const canvas = named(h, 'collection-3', 'app/background/canvas');
+  const light = h.state().collections.find(c => c.name === 'collection-3').modes.find(m => m.name === 'Light Mode').modeId;
+  assert.equal(canvas.valuesByMode[light].id, named(h, 'palette.light', 'zinc/100').id, 'a role is an alias into its palette collection');
+  assert.deepEqual(canvas.scopes, ['FRAME_FILL'], 'a background fills frames');
+  assert.equal(canvas.description, 'Window background.');
+  const again = h.api.preview(h.api.buildTransferPlan(transfer, options(), h.state()));
+  assert.deepEqual([again.createVariables, again.updateValues, again.errors.length], [0, 0, 0]);
+});
+
+test('an edit in Colors updates; an edit made in Figma since is a conflict until overwrite is chosen', async () => {
+  const h = harness();
+  await h.api.applyPlan(h.api.buildTransferPlan(createFigmaTransfer(project), options(), h.state()));
+  const edited = setColor(project, 'zinc/100', 'light', '#ababab');
+  const update = h.api.buildTransferPlan(createFigmaTransfer(edited), options(), h.state());
+  assert.deepEqual(clone(update.errors), []);
+  assert.equal(h.api.preview(update).updateValues, 1);
+  const zinc = named(h, 'palette.light', 'zinc/100');
+  const mode = Object.keys(zinc.valuesByMode)[0];
+  zinc.valuesByMode[mode] = { r: 1, g: 0, b: 0, a: 1 };
+  const conflict = h.api.buildTransferPlan(createFigmaTransfer(edited), options(), h.state());
+  assert.deepEqual(clone(conflict.errors), ['palette.light/zinc/100 (palette.light): changed in Figma since Colors last wrote it. Review it, then enable overwrite.']);
+  assert.deepEqual(clone(h.api.buildTransferPlan(createFigmaTransfer(edited), options({ allowOverwrite: true }), h.state()).errors), []);
+});
+
+test('values Colors did not write: equal ones are taken over, different ones are conflicts', async () => {
+  const transfer = createFigmaTransfer(project);
+  const h = harness();
+  const palette = h.figma.variables.createVariableCollection('palette.light');
+  palette.renameMode(palette.defaultModeId, 'palette.light');
+  const zinc = h.figma.variables.createVariable('zinc/100', palette, 'COLOR');
+  zinc.valuesByMode[palette.defaultModeId] = h.api.rgba(project.palette.colors['zinc/100'].values.light);
+  const zinc50 = h.figma.variables.createVariable('zinc/50', palette, 'COLOR');
+  zinc50.valuesByMode[palette.defaultModeId] = { r: 0, g: 0, b: 0, a: 1 };
+  const plan = h.api.buildTransferPlan(transfer, options(), h.state());
+  assert.deepEqual(clone(plan.errors), ['palette.light/zinc/50 (palette.light): differs, and Colors did not write it. Review it, then enable overwrite.']);
+  const taken = h.api.buildTransferPlan(transfer, options({ allowOverwrite: true }), h.state());
+  await h.api.applyPlan(taken);
+  assert.equal(JSON.parse(zinc.getPluginData('colors.written'))[palette.defaultModeId], h.api.signature(zinc.valuesByMode[palette.defaultModeId]), 'an unchanged value is marked too');
+  assert.deepEqual(clone(h.api.buildTransferPlan(transfer, options(), h.state()).errors), []);
+});
+
+test('a transfer that cannot be applied is refused before any plan', () => {
+  const h = harness();
+  const transfer = createFigmaTransfer(project);
+  const broken = clone(transfer); broken.collections[2].modes[0].variables[0].alias = { collection: 'palette.light', name: 'missing/1' };
+  assert.throws(() => h.api.validateTransfer(broken), /does not hold/);
+  const uneven = clone(transfer); uneven.collections[2].modes[1].variables.pop();
+  assert.throws(() => h.api.validateTransfer(uneven), /same variables/);
+  assert.throws(() => h.api.validateTransfer({ format: 'stylos-figma-colors' }), /not a Colors project transfer/);
+});
+
+test('a file that already matches a project is taken over: Apply only marks it, and a later Colors edit is no conflict', async () => {
+  const transfer = createFigmaTransfer(project);
+  const h = harness();
+  await h.api.applyPlan(h.api.buildTransferPlan(transfer, options(), h.state()));
+  for (const variable of h.state().variables) variable.setPluginData('colors.written', ''); // as after Figma's native import
+  const plan = h.api.buildTransferPlan(transfer, options(), h.state());
+  const shown = h.api.preview(plan);
+  assert.deepEqual([shown.createVariables, shown.updateValues, shown.errors.length], [0, 0, 0]);
+  assert.equal(shown.takeOver, shown.unchanged, 'every matching value is offered to take over');
+  const writes = h.getWrites();
+  await h.api.applyPlan(plan);
+  assert.equal(h.getWrites(), writes, 'taking over writes no value');
+  assert.equal(h.api.preview(h.api.buildTransferPlan(transfer, options(), h.state())).takeOver, 0);
+  const edited = setColor(project, 'zinc/100', 'light', '#ababab');
+  assert.deepEqual(clone(h.api.buildTransferPlan(createFigmaTransfer(edited), options(), h.state()).errors), []);
 });

@@ -17,6 +17,26 @@ component runtime. Conventional development-plugin registration remains separate
 
 ## Transfer
 
+The plugin has two sources. By default it reads **Stylos**, as described
+below. **Another Colors project** takes the published address Colors shows for
+a project (`https://colors.arturtrifonov.com/projects/<id>.json`); the plugin
+reads its Figma form beside it (`/projects/<id>.figma.json`, a
+`colors-figma-transfer`) and opens it again next time, until **Use Stylos**.
+A project names its own collections and modes — the ones it was imported from,
+or Colors' default `palette` and `color` — and the plugin matches them by name
+in the file, creating what is missing; there is no light/dark mapping to make.
+Every value it writes for a project is marked as Colors wrote it (plugin data
+`colors.written`), unchanged ones too. A value that differs from the project is
+then a conflict only if it was changed in Figma since, or was never written by
+Colors: **Replace values edited independently in Figma** and **Replace existing
+role bindings with the loaded ones** take those over after review. Values that
+already match but carry no mark — after Figma's native import, say — are offered
+to **Take over**: Apply then marks them and writes no value. New
+variables get the scopes and descriptions the project gives them. Export
+palette back to Colors stays with the Stylos transfer. An unpublished project's
+transfer comes from Export for Figma → **Download plugin transfer** in Colors,
+for **Use a local JSON file**.
+
 1. Open the plugin in the intended Design file. It loads published colors from
    [Colors](https://colors.arturtrifonov.com/stylos-colors.figma.json) and compares
    them with the file automatically. **Refresh** fetches the published source
@@ -71,7 +91,7 @@ are embedded in plugin source.
 
 Canonical repository files still come from the normal Figma export and
 `npm run tokens:import`. This plugin does not publish the library or write the
-repository. Other token types, generic file formats, component bindings and
+repository. Other token types, file formats other than the two transfers, component bindings and
 library publication are outside this first slice.
 
 ## Verification

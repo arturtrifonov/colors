@@ -130,7 +130,11 @@ Roles keep real aliases by variable and collection name, opacity as a composed
 colour, their description, and scopes from how they are shown: Background as
 frame fills, Button as frame and shape fills, Text as text fills, Border as
 strokes, Shadow as effects, a role with no kind on all scopes. An exported
-project imports again as the same project.
+project imports again as the same project. The same files read into
+collections, modes and variables are the Figma plugin's transfer
+(`src/figma-transfer.mjs`): the server serves a published project that way at
+`/projects/<id>.figma.json`, and **Download plugin transfer** gives it for one
+that is not published.
 Tests read the documents with the repository's Figma-export parser, including
 both themes, edits, aliases, opacity and additions. Browser QA verifies the actual
 download. Native import in the real Figma editor remains owner acceptance.

@@ -75,6 +75,8 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
 #plugin-root .file-picker { display:block; padding:10px; border:1px dashed var(--border); border-radius:6px; margin:0 0 8px; }
 #plugin-root .file-picker input { display:block; width:100%; font-size:11px; margin-top:8px; }
 #plugin-root #filename { display:block; color:var(--muted); font-size:10px; }
+#plugin-root #project-address { display:block; width:100%; min-height:32px; margin:8px 0; padding:6px 8px; border:1px solid var(--border); border-radius:5px; background:var(--bg); }
+#plugin-root .address-error { color:var(--danger); margin:0 0 8px; }
 #plugin-root textarea { display:block; width:100%; height:100px; padding:8px; margin-bottom:8px; resize:vertical; border:1px solid var(--border); border-radius:5px; background:var(--soft); font:10px/1.5 ui-monospace,monospace; }
 #plugin-root .source-actions { display:flex; justify-content:flex-end; margin-bottom:12px; }
 #plugin-root .export-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0; padding-top:10px; border-top:1px solid var(--border); color:var(--muted); font-size:11px; }
@@ -90,10 +92,11 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
 
 <div id="plugin-root">
 <fig-content><div class="content">
-  <h1>Sync colors</h1><p class="lead">Published Stylos colors → this Figma file</p>
+  <h1>Sync colors</h1><p id="lead" class="lead">Published Stylos colors → this Figma file</p>
   <section id="file-area">
     <div class="source"><span class="source-icon" aria-hidden="true">◈</span><div class="source-copy"><strong id="source-name">Published colors</strong><span id="source-info">colors.arturtrifonov.com</span></div><button id="load-remote" type="button" disabled>Refresh</button></div>
     <p id="loaded" hidden></p>
+    <details id="project-details" class="divider"><summary>Another Colors project</summary><p class="section-copy">Paste the published address Colors shows for a project. The plugin opens it again next time; Use Stylos goes back.</p><input id="project-address" type="url" aria-label="Published project address" placeholder="https://colors.arturtrifonov.com/projects/….json" spellcheck="false" autocomplete="off"><p id="address-error" class="footnote address-error" hidden></p><div class="source-actions"><button id="load-project" type="button" disabled>Load project</button><button id="use-stylos" type="button" disabled>Use Stylos</button></div></details>
   </section>
   <div id="status" class="notice" role="status" aria-live="polite" hidden></div><button id="reconnect" type="button" hidden>Reconnect</button>
   <section id="result" class="result" data-state="neutral" aria-live="polite"><div class="result-heading"><span id="result-icon" class="result-icon" aria-hidden="true">↻</span><h2 id="result-title">Connecting to Figma…</h2></div><p id="result-copy">Your file will be compared automatically. Nothing is applied without you.</p>
@@ -109,13 +112,13 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
   </section>
   <details id="configuration" class="divider" hidden><summary>Collections & options<small id="mapping-hint">Automatic matching</small></summary>
     <div class="section-heading"><h2>Import into</h2><button id="refresh" class="text-button" type="button">Refresh collections</button></div><p class="section-copy">Matched by name. New collections and modes appear in the comparison before creation.</p><div id="targets" class="footnote"></div>
-    <div class="mapping-row mapping-head"><span></span><span>Collection</span><span>Mode</span></div>
+    <div id="stylos-mapping"><div class="mapping-row mapping-head"><span></span><span>Collection</span><span>Mode</span></div>
     <div class="mapping-row"><strong>Light palette</strong><select id="light-collection" aria-label="Light palette collection"></select><select id="light-mode" aria-label="Light palette mode"></select></div>
     <div class="mapping-row"><strong>Dark palette</strong><select id="dark-collection" aria-label="Dark palette collection"></select><select id="dark-mode" aria-label="Dark palette mode"></select></div>
     <label class="check-row"><input id="include-roles" type="checkbox" checked><span>Include semantic and special roles</span></label>
-    <div id="role-mapping"><div class="mapping-row"><strong>Color roles</strong><select id="roles-collection" aria-label="Color role collection"></select><span></span></div><div class="mapping-row"><strong>Light mode</strong><span></span><select id="roles-light" aria-label="Color light mode"></select></div><div class="mapping-row"><strong>Dark mode</strong><span></span><select id="roles-dark" aria-label="Color dark mode"></select></div></div>
-    <details id="conflict-options" class="conflict-options"><summary>Resolve conflicts</summary><label class="check-row"><input id="allow-overwrite" type="checkbox"><span>Replace palette values edited independently in Figma</span></label><label class="check-row"><input id="allow-rebind" type="checkbox"><span>Replace existing role bindings with Stylos bindings</span></label><p class="footnote">Only enable after inspecting the differences. Check again before applying.</p></details>
-    <div class="export-row"><span>Take this file’s palette back to Colors</span><button id="export" type="button" hidden>Export palette</button></div>
+    <div id="role-mapping"><div class="mapping-row"><strong>Color roles</strong><select id="roles-collection" aria-label="Color role collection"></select><span></span></div><div class="mapping-row"><strong>Light mode</strong><span></span><select id="roles-light" aria-label="Color light mode"></select></div><div class="mapping-row"><strong>Dark mode</strong><span></span><select id="roles-dark" aria-label="Color dark mode"></select></div></div></div>
+    <details id="conflict-options" class="conflict-options"><summary>Resolve conflicts</summary><label class="check-row"><input id="allow-overwrite" type="checkbox"><span>Replace values edited independently in Figma</span></label><label class="check-row"><input id="allow-rebind" type="checkbox"><span>Replace existing role bindings with the loaded ones</span></label><p class="footnote">Only enable after inspecting the differences. Check again before applying.</p></details>
+    <div id="export-row" class="export-row"><span>Take this file’s palette back to Colors</span><button id="export" type="button" hidden>Export palette</button></div>
   </details>
   <details id="file-details" class="divider"><summary>Use a local JSON file</summary><p class="section-copy">For an unpublished draft: Export for Figma → Advanced → Download plugin transfer.</p><label class="file-picker">Open transfer JSON<input id="file" type="file" accept=".json,application/json" aria-label="Open JSON file"><span id="filename"></span></label><details id="paste-details"><summary>Paste JSON instead</summary><textarea id="source" aria-label="Transfer JSON" placeholder="Paste the complete transfer JSON" spellcheck="false"></textarea><div class="source-actions"><button id="load" type="button" disabled>Load tokens</button></div></details></details>
   <section id="download-panel" hidden><h2>Palette draft is ready</h2><p class="download-copy">Download it, then choose Open JSON in Stylos Colors.</p><a id="download" class="download-link">Download draft</a></section>
@@ -132,7 +135,18 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
   let connected = false, hasSource = false, canApply = false, reviewId = null
   let sequence = 0, active = null, timeout = null, startupTimer = null, startupAttempts = 0, downloadUrl = null
   let remoteController = null, autoLoadStarted = false, sourceLabel = 'Local JSON'
-  const publishedUrl = 'https://colors.arturtrifonov.com/stylos-colors.figma.json'
+  const origin = 'https://colors.arturtrifonov.com'
+  const publishedUrl = origin+'/stylos-colors.figma.json'
+  // A Colors project's published address, as the editor shows it; the plugin
+  // reads its Figma form beside it. Only the Colors host is reached.
+  let projectUrl = ''
+  function transferUrl(address) {
+    try {
+      const url = new URL(address.trim())
+      const match = /^\/projects\/([A-Za-z0-9-]{1,80})(?:\.figma)?\.json$/.exec(url.pathname)
+      return url.origin === origin && match ? origin+'/projects/'+match[1]+'.figma.json' : null
+    } catch { return null }
+  }
   const post = message => window.parent.postMessage({ pluginMessage: message }, '*')
   const flag = id => element(id).checked
   const countText = (count, singular, plural = singular+'s') => count+' '+(count === 1 ? singular : plural)
@@ -150,13 +164,15 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
   function updateButtons() {
     const busy = active !== null || remoteController !== null
     element('load-remote').disabled = busy || !connected
+    element('load-project').disabled = busy || !connected || !element('project-address').value.trim()
+    element('use-stylos').disabled = busy || !connected || !projectUrl
     element('load').disabled = busy || !connected || !element('source').value.trim()
     for (const id of ['refresh','review','export']) element(id).disabled = busy || !connected || !hasSource
     element('export').hidden = !hasSource
     element('apply').hidden = reviewId === null || !canApply
     element('apply').disabled = busy || !connected || !canApply
     element('review').classList.toggle('primary', reviewId === null)
-    element('apply').textContent = lastPreview?.createVariables && !lastPreview?.updateValues ? 'Add to Figma' : 'Apply changes'
+    element('apply').textContent = lastPreview?.createVariables && !lastPreview?.updateValues ? 'Add to Figma' : lastPreview && !lastPreview.createVariables && !lastPreview.updateValues && lastPreview.takeOver ? 'Take over' : 'Apply changes'
     for (const id of ['file','source','light-collection','dark-collection','roles-collection','light-mode','dark-mode','roles-light','roles-dark','include-roles','allow-overwrite','allow-rebind']) element(id).disabled = busy
   }
   function invalidate(clearSource = false) {
@@ -233,7 +249,7 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     if (text.length > 2_000_000) { status('Choose a JSON file smaller than 2 MB.','error'); return }
     try {
       const data = JSON.parse(text)
-      if (data?.format !== 'stylos-figma-colors') throw new Error('Use Export for Figma → Advanced → Download plugin transfer in Colors. Native DTCG JSON belongs in Figma Variables → Import mode.')
+      if (data?.format !== 'stylos-figma-colors' && data?.format !== 'colors-figma-transfer') throw new Error('Use Export for Figma → Download plugin transfer in Colors. Native DTCG JSON belongs in Figma Variables → Import mode.')
     } catch (error) { status(error instanceof SyntaxError ? 'This is not valid JSON. Paste the complete transfer file.' : error.message,'error'); return }
     sourceLabel = label
     invalidate(true); status('Loading color tokens…'); run('load',{text})
@@ -243,20 +259,21 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     invalidate()
     const controller = new AbortController(); remoteController = controller
     const timer = setTimeout(()=>controller.abort(),12000)
-    status('Loading published tokens from Stylos…'); updateButtons()
+    status(projectUrl ? 'Loading the published project…' : 'Loading published tokens from Stylos…'); updateButtons()
     try {
-      const response = await fetch(publishedUrl,{credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal})
+      const response = await fetch(projectUrl || publishedUrl,{credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal})
+      if (response.status === 404 && projectUrl) throw new Error('This project is not published, or the address is wrong.')
       if (!response.ok) throw new Error('Server returned HTTP '+response.status+'.')
       if (Number(response.headers.get('content-length')) > 2_000_000) throw new Error('The published token bundle is larger than 2 MB.')
       const text = await response.text()
       if (text.length > 2_000_000) throw new Error('The published token bundle is larger than 2 MB.')
       const data = JSON.parse(text)
-      if (data?.format !== 'stylos-figma-colors') throw new Error('The server returned an unsupported token format.')
+      if (data?.format !== (projectUrl ? 'colors-figma-transfer' : 'stylos-figma-colors')) throw new Error('The server returned an unsupported token format.')
       element('source').value = text; element('filename').textContent = ''
       element('file-details').open = false
-      loadSource('Published Stylos tokens')
+      loadSource(projectUrl ? 'Published project' : 'Published Stylos tokens')
     } catch (error) {
-      status('Could not load published tokens: '+(error.name === 'AbortError' ? 'the request timed out.' : error.message)+(hasSource ? ' The previous source is still loaded.' : ' Retry or import a local JSON file.'),'error')
+      status('Could not load published tokens: '+(error.name === 'AbortError' ? 'the request timed out.' : error instanceof TypeError ? 'Colors could not be reached.' : error.message)+(hasSource ? ' The previous source is still loaded.' : ' Retry or import a local JSON file.'),'error')
     } finally {
       clearTimeout(timer)
       if (remoteController === controller) remoteController = null
@@ -271,7 +288,7 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     for (const row of rows.slice(page*40,(page+1)*40)) {
       const tr = document.createElement('tr'), token = document.createElement('td')
       const path = document.createElement('div'); path.className = 'token-path'; path.textContent = row.path
-      const detail = document.createElement('small'); detail.textContent = row.collection+' · '+(row.theme === 'light' ? 'Light' : 'Dark')
+      const detail = document.createElement('small'); detail.textContent = row.collection+' · '+(row.theme === 'light' ? 'Light' : row.theme === 'dark' ? 'Dark' : row.theme)
       const action = document.createElement('span'); action.className='action-tag'; action.textContent = row.followsPalette ? 'Follows palette' : row.action === 'create' ? 'Added' : row.action === 'update' ? 'Updated' : 'Unchanged'
       token.append(path,detail,action); tr.appendChild(token)
       for (const [text,color] of [[row.before,row.beforeColor],[row.after,row.afterColor]]) {
@@ -302,7 +319,12 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     rowFilter=changes || message.errors.length ? 'changes' : 'unchanged'
     element('change-title').textContent=applied ? 'What changed' : changes || message.errors.length ? 'Inspect differences' : 'Inspect compared values'
     element('change-count').textContent=changes || message.errors.length ? countText(previewRows.filter(row=>row.action !== 'unchanged').length,'difference') : previewRows.length+' values'; element('change-details').open=Boolean(changes || message.errors.length)
-    if (applied) {
+    const takeOverOnly = !changes && !message.errors.length && message.takeOver > 0
+    if (applied && takeOverOnly) {
+      result('Values taken over', `${countText(message.takeOver,'value')} marked as written by Colors; nothing changed. Later edits in Figma show as conflicts.`, 'success'); element('footer-hint').textContent='Taken over'
+    } else if (takeOverOnly) {
+      result(countText(message.takeOver,'value')+' to take over', 'They already match the project, but Colors did not write them. Taking over marks them, so a later edit in Figma shows as a conflict. No value changes.'); element('footer-hint').textContent='Ready to take over'
+    } else if (applied) {
       result('Changes applied', `${countText(message.createVariables,'variable')} added · ${countText(message.updateValues,'value')} updated. Use Figma Undo to revert this sync.`, 'success'); element('footer-hint').textContent='Applied · Undo in Figma'
     } else if (message.errors.length) {
       result(countText(message.errors.length,'conflict')+(message.errors.length === 1 ? ' needs' : ' need')+' a decision', 'Nothing has been applied. Inspect differences, then resolve conflicts in Collections & options.', 'conflict'); element('configuration').open=true; element('conflict-options').open=true; element('footer-hint').textContent='Resolve conflicts first'
@@ -316,6 +338,13 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
   for (const key of ['changes','following','unchanged']) element('filter-'+key).addEventListener('click',()=>{ rowFilter=key; page=0; renderRows() })
   element('reconnect').addEventListener('click',connect)
   element('load-remote').addEventListener('click',loadRemote)
+  element('project-address').addEventListener('input',()=>{ element('address-error').hidden = true; updateButtons() })
+  element('load-project').addEventListener('click',()=>{
+    const address = element('project-address').value.trim(), url = transferUrl(address)
+    if (!url) { element('address-error').textContent = 'Use the address Colors shows for a published project: '+origin+'/projects/….json'; element('address-error').hidden = false; return }
+    projectUrl = url; post({type:'remember',address}); void loadRemote()
+  })
+  element('use-stylos').addEventListener('click',()=>{ projectUrl = ''; post({type:'remember',address:''}); void loadRemote() })
   element('previous').addEventListener('click',()=>{ if(page>0) { page--;renderRows() } })
   element('next').addEventListener('click',()=>{ if((page+1)*40<filteredRows().length) { page++;renderRows() } })
   element('file').addEventListener('change',async event=>{
@@ -344,6 +373,7 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     if (!message || typeof message.type !== 'string') return
     if (message.type === 'ready') {
       connected = true; clearInterval(startupTimer); element('reconnect').hidden=true
+      if (!autoLoadStarted && message.address) { element('project-address').value = message.address; projectUrl = transferUrl(message.address) || '' }
       if (!hasSource && !active && !autoLoadStarted) { autoLoadStarted = true; void loadRemote() }
       updateButtons(); return
     }
@@ -353,14 +383,18 @@ html,body { margin:0; padding:0; height:100%; background:var(--bg); }
     else if(message.type === 'loaded') {
       hasSource=true; element('configuration').hidden=false; element('loaded').hidden=false
       element('file-area').classList.add('loaded'); element('paste-details').open=false
-      element('load-remote').textContent = sourceLabel === 'Published Stylos tokens' ? 'Refresh' : 'Use published'
-      element('source-name').textContent = sourceLabel === 'Published Stylos tokens' ? 'Published colors' : sourceLabel
-      element('source-info').textContent = 'v'+message.version+' · loaded '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
-      element('source-info').title = 'Source fingerprint: '+message.fingerprint
-      element('loaded').textContent=message.palette+' palette tokens · 2 themes · '+message.roles+' roles'
+      const project = message.kind === 'project', time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
+      // Stylos maps its light and dark collections here; a project names its own.
+      element('stylos-mapping').hidden = project; element('export-row').hidden = project
+      element('lead').textContent = (project ? (sourceLabel === 'Published project' ? 'Published ' : '')+message.name : 'Published Stylos colors')+' → this Figma file'
+      element('load-remote').textContent = sourceLabel.startsWith('Published') ? 'Refresh' : 'Use published'
+      element('source-name').textContent = project ? message.name : sourceLabel === 'Published Stylos tokens' ? 'Published colors' : sourceLabel
+      element('source-info').textContent = project ? 'Colors project · loaded '+time : 'v'+message.version+' · loaded '+time
+      element('source-info').title = project ? '' : 'Source fingerprint: '+message.fingerprint
+      element('loaded').textContent = project ? countText(message.collections,'collection')+' · '+countText(message.variables,'variable')+' · '+countText(message.modes,'mode') : message.palette+' palette tokens · 2 themes · '+message.roles+' roles'
       element('file-details').open=false; queuedCheck=true; status('Comparing with this file…')
     } else if(message.type === 'preview') {
-      reviewId=message.reviewId; canApply=!message.errors.length && (message.createVariables>0 || message.updateValues>0 || message.createCollections.length>0)
+      reviewId=message.reviewId; canApply=!message.errors.length && (message.createVariables>0 || message.updateValues>0 || message.createCollections.length>0 || message.takeOver>0)
       showComparison(message)
     } else if(message.type === 'applied') {
       reviewId=null; canApply=false; showComparison(message,true)
