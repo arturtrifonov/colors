@@ -299,6 +299,9 @@ project, saving a revision and resetting the draft.
    Undo/Redo and the preview controls on every tab.
 4. **The Lightness, Chroma and Hue editors stay as they are.** The mockup's
    point editors are not taken.
+5. **What is done to the open project as a whole lives on the Changes tab**,
+   where Review changes leads: Save revision, History, Publish with the
+   published address, Download, and the Stylos server workspace.
 
 ### The brand and the header — built
 
