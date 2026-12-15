@@ -203,10 +203,13 @@
   })
   /** Signing out closes a server project: its store no longer has a session to write with. */
   const signOut = () => task(async () => {
-    const remote = editor.source.store?.kind === 'server'
-    if (remote) await settle()
+    // The server project is closed before the session ends, so no edit can be
+    // made to it that its store could no longer keep.
+    if (editor.source.store?.kind === 'server') {
+      await settle()
+      editor = stylos(editor)
+    }
     await server.signOut()
-    if (remote) editor = stylos(editor)
     editor.notice = 'Signed out. Your browser draft is still here.'
   })
   const remove = (key: string) => task(async () => {
