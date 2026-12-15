@@ -22,4 +22,15 @@ export class Server {
   }
   /** The server said the session ended. */
   signedOut = () => { this.session = null }
+  /** End the owner's session on the server. */
+  signOut = async () => {
+    const session = this.session
+    if (!session) return
+    const response = await fetch('./auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf } })
+    if (!response.ok && response.status !== 401) {
+      const data = await response.json().catch(() => ({})) as { message?: string }
+      throw new Error(data.message ?? 'The server could not sign you out.')
+    }
+    this.session = null
+  }
 }

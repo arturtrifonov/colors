@@ -2,11 +2,14 @@ import { mount } from 'svelte'
 import { registerIcons } from '@stylos/ui'
 import darkMode from '@stylos/ui/icons/dark_mode'
 import download from '@stylos/ui/icons/download'
-import fileOpen from '@stylos/ui/icons/file_open'
 import folderOpen from '@stylos/ui/icons/folder_open'
+import history from '@stylos/ui/icons/history'
 import lightMode from '@stylos/ui/icons/light_mode'
+import login from '@stylos/ui/icons/login'
+import logout from '@stylos/ui/icons/logout'
 import redo from '@stylos/ui/icons/redo'
 import undo from '@stylos/ui/icons/undo'
+import upload from '@stylos/ui/icons/upload'
 import '@stylos/ui/tokens.css'
 import '@stylos/ui/fonts.css'
 import '@stylos/ui/text.css'
@@ -17,7 +20,7 @@ import { OPEN_STORAGE, STYLOS_ID } from './source.mjs'
 import { migrateSingleProject, openBrowserStore } from './storage.mjs'
 import type { ProjectRecord } from './storage.mjs'
 
-registerIcons(darkMode, download, fileOpen, folderOpen, lightMode, redo, undo)
+registerIcons(darkMode, download, folderOpen, history, lightMode, login, logout, redo, undo, upload)
 
 const root = document.getElementById('root')!
 

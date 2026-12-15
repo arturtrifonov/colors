@@ -115,8 +115,8 @@
     {:else}<div class="empty-state"><h3>The source is unchanged.</h3><p>Edit a swatch, move a point on a graph or reassign a role to start a draft.</p></div>{/if}
   {/if}
   <p class="section-note">{editor.coordinateCount > 0 ? `${editor.coordinateCount} LCH graph points are preserved in this draft. ` : ''}{editor.isStylos
-    ? 'Save draft keeps original values and collects edits from every theme. Canonical tokens are updated separately.'
-    : 'Save draft downloads the whole project with every edit.'}</p>
+    ? 'Download draft keeps original values and collects edits from every theme. Canonical tokens are updated separately.'
+    : 'Download saves the whole project with every edit as a file.'}</p>
   <div class="export-data">
     <Accordion size="small" labelText="Draft file (JSON)">
       <TextArea size="small" hasLabel={false} accessibleName="Draft JSON" state="read only" value={json} />

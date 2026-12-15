@@ -105,7 +105,7 @@ were stated there before they were built.
    mode and the collections as read, for the general export of step 6.
    Coordinates are not stored on import: the editor derives them from HEX, and
    keeps the ones an edit makes.
-8. **The editor's door is Open JSON.** It takes several files at once. One
+8. **The editor's door is Open JSON** (labelled Import since §7). It takes several files at once. One
    project file or draft opens as before; token files are imported together as
    a new project in this browser, named after the day. What is still to settle
    is said in the notice until step 4 gives it a screen.
@@ -120,7 +120,7 @@ backdrop reads as a surface, as its Figma scopes say.
 The owner agreed the scope in the implementation session; the decisions below
 were stated there before they were built.
 
-1. **Every import goes through the review.** Token files opened with Open JSON
+1. **Every import goes through the review.** Token files opened with Open JSON (now Import)
    open the Import window (`ImportReview.svelte`); a project exists only after
    Create project, and Cancel leaves nothing.
 2. **Questions are optional.** A role or rule line left without a preview kind
@@ -280,4 +280,41 @@ the rules and the export first, then the plugin.
 - **The owner deploys** the new `code.ts` and `ui.html` through the account
   library, and the server, which serves the new address, through the host;
   Apply and Undo in the Figma panel remain the owner's acceptance.
+
+## 7. The redesign from the Colors mockup — owner decisions, 2026-12-15
+
+The owner's Figma file *Colors* draws the editor anew: the Colors signature
+(three swatches cut from the curved capital of the Stylos pillar), one header,
+a Projects home, a palette with an inspector beside it, and pages for import,
+export, new and duplicated projects, adding a colour or a step, managing a
+project, saving a revision and resetting the draft.
+
+1. **There are two screens: the overview of projects and an open project.**
+   The mockup's frames are states of these two, not two different headers.
+2. **The look comes first, with no new behaviour**, one pull request at a
+   time: the brand and the header, then Palette, Semantic, Special and Changes.
+   Pages, navigation and new capabilities follow only as the owner decides them.
+3. **What the mockup does not draw stays, in the new style**: sign-in, publishing
+   and the published address, comparing with a revision, downloading a project,
+   Undo/Redo and the preview controls on every tab.
+4. **The Lightness, Chroma and Hue editors stay as they are.** The mockup's
+   point editors are not taken.
+5. **What is done to the open project as a whole lives on the Changes tab**,
+   where Review changes leads: Save revision, History, Publish with the
+   published address, Download, and the Stylos server workspace.
+
+### The brand and the header — built
+
+- The Colors signature replaces the `stylos | Colors` wordmark. Its mark comes
+  from the mockup; it is indigo in the light chrome and white in the dark, as
+  the mockup draws it. The app icon from the mockup is the favicon.
+- One 64px header: the signature, the project button, the project's status and
+  Sign in / Sign out on the left; Import, Export for Figma and Review changes on
+  the right. Review changes opens the Changes tab and counts the edits, so the
+  tab carries no badge.
+- The tabs sit in their own row with Undo/Redo, Grayscale and the theme switch.
+- Save revision, History, Publish with the published address, Download (draft)
+  and the Stylos server workspace move to the Changes tab, where Review changes
+  leads; Reset draft stays there. Signing out while a server project is open
+  closes it and opens Stylos, since its draft can no longer be kept.
 
