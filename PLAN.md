@@ -52,7 +52,7 @@ Estimated on 2026-11-25 at 22–34 focused days.
 | 5 | Interface without Stylos roles: role tree, previews by scope; project list proper, an empty project, revisions | 5–8 days | Built, §5 |
 | 6 | General export; Stylos rules as project rules; the plugin chooses a project | 3–5 days | Built, §6 |
 
-Deployed 2026-12-15: the host runs `cb82014`, the plugin is version `32aaad6`.
+Deployed 2026-12-15: the host runs `8feac0a`, the plugin is version `32aaad6` (from `cb82014`).
 Waiting on the owner, outside the order: passkey sign-in and the signed-in
 editor on the live host, and Apply/Undo in the Figma plugin's panel, for Stylos
 and for a project.
