@@ -10,7 +10,7 @@ It is not a generic DTCG importer or a Community release.
 [Try Stylos Tokens in a new Design file](https://www.figma.com/file/new?try-tool-resource-content-id=314b1bc6-3c77-43ae-adee-0fa63868958a&try-tool-resource-type=gen_tool&type=design&mode=design)
 
 Resource id: `314b1bc6-3c77-43ae-adee-0fa63868958a`.
-Deployed version: `188e137702b579cb9a832c4b6ffabb214f8d0fb9`.
+Deployed version: `32aaad647fbdadc67c396058ebbb7540289d2e28` (2026-12-15, from `cb82014`: any published Colors project beside Stylos).
 The account-library deployment accepts complete replacements of these two files;
 it supplies the manifest. The native form does not require a custom-element
 component runtime. Conventional development-plugin registration remains separate.

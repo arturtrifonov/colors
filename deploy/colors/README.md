@@ -1,7 +1,9 @@
 # Colors host
 
 Deployed 2026-10-23 at [colors.arturtrifonov.com](https://colors.arturtrifonov.com)
-on the owner's Hetzner server. The SSH profile is `hetzner`; application files
+on the owner's Hetzner server; last updated 2026-12-15 from this repository at
+`cb82014` (projects, import, the general editor and `/projects/<id>.figma.json`),
+with the preceding package and data kept in `backups/*-colors-repo-20261215-0014.tar.gz`. The SSH profile is `hetzner`; application files
 are in `/home/deploy/stylos-colors`, and its proxy route is
 `/srv/caddy/sites/stylos-colors.caddy`. The direct public IP does not accept SSH
 from this workspace; the existing `deploy@at-hetzner` profile does.
